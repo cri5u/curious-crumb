@@ -1,1 +1,32 @@
-# curious-crumb
+# The Curious Crumb v0.1
+
+Single-user, mobile-first tasting diary. The 181 generic food names and icons are a catalogue, not recommendations. No actual personal food records are included.
+
+## Use
+- Search or filter foods. Tap **Mark as tried** or **Tried again** for a one-tap tasting dated today.
+- Tap a food name to see its history, add a past tasting with optional notes, or edit the food name/category.
+- **History** shows all tastings. Edit the food, date or notes; delete individual tastings. Deleting a custom food also deletes its tastings, after confirmation. Built-in foods can be renamed, not removed.
+- Settings → Export JSON saves a private backup. Restore validates the entire file before writing. It adds missing IDs only; existing IDs, including deletion tombstones, are never overwritten. Restore an exact snapshot in a fresh browser profile/storage.
+- On Android use the browser's Install app/Add to Home screen menu; on iOS use Safari Share → Add to Home Screen. First load needs connectivity. After the service worker installs, the app shell and data work offline.
+
+## Deploy (free GitHub Pages)
+1. Create a **new public** repository called `curious-crumb`. Public source is required for free Pages on GitHub Free. Do not upload personal backups. Never use the Schoolbag repository.
+2. Upload the contents of this package, including the `docs` directory and hidden files, to `main`.
+3. In repository Settings → Pages, select **Deploy from a branch**, `main` and `/docs`, then Save.
+4. Open the published HTTPS address provided by GitHub. Verify the app loads (including after a reload), then install if desired. Delete any synthetic test entries before using real data. GitHub Actions runs tests on push.
+
+## Data and privacy
+There is no authentication, server, sync, analytics, third-party runtime dependency, or Cloudflare configuration. The public website serves code and generic catalogue only; actual logs are stored in the user's browser localStorage under `curious-crumb:local:v1`. No app API or upload exists. The service worker caches only the static shell within its own path. Bump the service worker cache version on every update.
+Local storage is not encrypted by the app. Anyone with access to the browser profile can access the record, and same-origin sites can technically access localStorage; GitHub Pages projects under the same username share an origin. Only use trusted code on that origin. The application is independent of Schoolbag (separate repository, namespaced key, scoped service worker); no Schoolbag resources are used. Clearing site data, private browsing, reinstalling or changing the site origin can lose access to records. Keep private backups outside GitHub. Use a single active tab; concurrent writes across tabs are not supported. The app displays storage failures instead of silently resetting the record.
+
+## Versioned migration contract
+The version-1 JSON envelope has `format: "curious-crumb"`, `version: 1`, `records: []`, plus `exportedAt` on exports.
+- Food records: stable catalogue `food:...` ID overrides or `custom:<UUID>`, kind `food`, name, category, deleted, createdAt, updatedAt.
+- Taste records: UUID, kind `taste`, foodId, date (local YYYY-MM-DD), notes (optional text), deleted, createdAt, updatedAt.
+- Timestamp values are ISO UTC; historical date stays a local calendar date. Existing prototype JSON exports without notes or timestamp fields can be imported. The old prototype's raw Cloudflare sync queue is not an export and is not read automatically.
+- Deletion is a tombstone; do not recycle IDs. Deleted tastings retain their ID, date and food reference for anti-resurrection protection, but the app clears their notes. Earlier exported backup files are not changed. Preserve timestamps, IDs, notes, deleted records, and catalogue IDs in future migrations. A future D1 importer should load food records before tastings using stable IDs and transactional validation, compare records and tombstones with the original export, and only then switch to an explicitly authorised remote service. No Cloudflare setup is present or needed now.
+
+## Tests
+`npm test`: model tests for stable IDs, edits, deletion, dates, backup round-trip, conflicts, malformed backups and references. No dependencies.
+`npm install --no-save --package-lock=false playwright@1.58.2 && npx playwright install chromium && npm run test:browser`: Chromium integration tests with a simulated GitHub Pages subpath, mobile viewports, offline reload, persisted logging, backup restoration and no external network requests. Optional CHROMIUM_PATH points to an existing executable.
+After deployment, verify real Android install, offline open and JSON backup/restore on your phone before relying on it.
