@@ -1,4 +1,4 @@
-# The Curious Crumb v0.1
+# The Curious Crumb v0.1.1
 
 Single-user, mobile-first tasting diary. The 181 generic food names and icons are a catalogue, not recommendations. No actual personal food records are included.
 
@@ -8,6 +8,12 @@ Single-user, mobile-first tasting diary. The 181 generic food names and icons ar
 - **History** shows all tastings. Edit the food, date or notes; delete individual tastings. Deleting a custom food also deletes its tastings, after confirmation. Built-in foods can be renamed, not removed.
 - Settings → Export JSON saves a private backup. Restore validates the entire file before writing. It adds missing IDs only; existing IDs, including deletion tombstones, are never overwritten. Restore an exact snapshot in a fresh browser profile/storage.
 - On Android use the browser's Install app/Add to Home screen menu; on iOS use Safari Share → Add to Home Screen. First load needs connectivity. After the service worker installs, the app shell and data work offline.
+
+## Allergen reminders (v0.1.1)
+- Catalogue labels are based on the EU list of 14 declarable allergen categories: https://food.ec.europa.eu/food-safety/campaign-2026/allergies_en. Prepared foods may vary; “Check ingredients” is a prompt, not a confirmed ingredient list. No label means neither allergen-free nor safe.
+- Filter by Allergens, then optionally choose a group. Add ingredient-specific labels when editing or adding a food (all 14 available, including mustard and sulphites). Catalogue labels remain as reminders even if the food name changes; use a different food entry if the ingredient changes. The EU sulphite declaration threshold is above 10 mg/kg or 10 mg/L.
+- Food details show first and last recorded tastings and total records, not confirmed ingestion, tolerance, or an allergy diagnosis. Labels describe the food record, not historical ingredient-level exposure.
+- Existing storage stays at version 1 and retains all old IDs and fields. Optional food-level `allergens` is a validated array of category keys, preserved in backups. Older releases do not preserve this optional field; use v0.1.1 or later when restoring backups with labels.
 
 ## Deploy (free GitHub Pages)
 1. Create a **new public** repository called `curious-crumb`. Public source is required for free Pages on GitHub Free. Do not upload personal backups. Never use the Schoolbag repository.
