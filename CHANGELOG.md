@@ -2,6 +2,11 @@
 
 User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
 
+## v0.1.3 — 2026-12-29
+
+- Tap outside a popup or use Escape or Close to dismiss; unsaved form edits prompt before discarding. Existing save navigation retained.
+- Custom emoji input alongside automatic suggestions and picker, including common compound emoji. Preserved in local records and JSON backups; no storage version change.
+
 ## v0.1.2 — 2026-12-29
 
 - Reviewed emoji mapping for all 181 catalogue foods, prioritizing exact Unicode symbols and conservative visual/food-family fallbacks.
