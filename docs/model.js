@@ -93,6 +93,49 @@ export function saveMeal(data,details,catalogue,newId=()=>crypto.randomUUID()){
  changes.push({...old,id:old?.id??newId(),kind:'meal',date:details.date,name:details.name??'',notes:details.notes??'',tasteIds,deleted:false});
  return update(data,changes,catalogue);
 }
+// A standalone tasting is a virtual one-ingredient adventure, never a new stored record.
+const singleAdventure=t=>({id:t.id,kind:'standalone',date:t.date,name:'',notes:'',tasteIds:[t.id],createdAt:t.createdAt});
+export function allAdventures(data){
+ const ms=allMeals(data),linked=new Set(ms.flatMap(m=>m.tasteIds));
+ return [...ms,...allTastes(data).filter(t=>!linked.has(t.id)).map(singleAdventure)].sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??'').localeCompare(a.createdAt??'')||a.id.localeCompare(b.id));
+}
+export function adventureForTaste(data,id){
+ return mealForTaste(data,id)??(data.records.some(t=>t.kind==='taste'&&t.id===id&&!t.deleted)?singleAdventure(data.records.find(t=>t.id===id)):undefined);
+}
+export function adventureName(custom,names){
+ if(custom?.trim())return custom;
+ if(!names.length)return 'Adventure';
+ if(names.length===1)return names[0];
+ if(names.length===2)return names.join(' & ');
+ return names.slice(0,2).join(', ')+' + '+(names.length-2)+' more';
+}
+export function saveAdventure(data,details,catalogue,newId=()=>crypto.randomUUID()){
+ const old=details.id?allAdventures(data).find(a=>a.id===details.id):null;
+ if(details.id&&!old)throw Error('Adventure no longer exists.');
+ if(!details.ingredients.length)throw Error('Select at least one ingredient.');
+ const name=details.name??'',notes=details.notes??'',ing=details.ingredients[0];
+ // A simple single ingredient stays in its original representation and retains its ID.
+ if((!old||old.kind==='standalone')&&details.ingredients.length===1&&!name&&!notes&&(!old||ing.tasteId===old.id)){
+  const existing=old?data.records.find(t=>t.id===old.id):null;
+  if((ing.tasteId&&!existing)||(existing&&existing.foodId!==ing.foodId))throw Error('Adventure ingredient no longer exists.');
+  const id=existing?.id??newId();
+  return {id,data:update(data,[{...existing,id,kind:'taste',foodId:ing.foodId,date:details.date,notes:ing.notes??'',deleted:false}],catalogue)};
+ }
+ // Only promote a legacy/quick tasting when the user explicitly edits it to need a meal record.
+ // Keep the original ingredient record and reuse the validated meal edit path, with one final write.
+ if(old?.kind==='standalone'){
+  const id=newId(),virtual={id,kind:'meal',date:old.date,name:'',notes:'',tasteIds:old.tasteIds,deleted:false,...(old.createdAt?{createdAt:old.createdAt}:{})};
+  return {id,data:saveMeal({...data,records:[...data.records,virtual]},{...details,id},catalogue,newId)};
+ }
+ const next=saveMeal(data,details,catalogue,newId),existing=new Set(data.records.map(r=>r.id));
+ const id=old?.id??next.records.find(r=>r.kind==='meal'&&!existing.has(r.id))?.id;
+ if(!id)throw Error('Adventure could not be saved.');
+ return {id,data:next};
+}
+export function removeAdventure(data,id,catalogue){
+ const a=allAdventures(data).find(x=>x.id===id);if(!a)throw Error('Adventure no longer exists.');
+ return a.kind==='meal'?removeMeal(data,id,catalogue):removeTastings(data,a.tasteIds,catalogue);
+}
 export function groupTastings(data,ids,details,catalogue,newId=()=>crypto.randomUUID()){
  const ts=allTastes(data),byId=new Map(ts.map(t=>[t.id,t])),assigned=new Set(allMeals(data).flatMap(m=>m.tasteIds)),selected=ids.map(id=>byId.get(id));
  if(ids.length<2||new Set(ids).size!==ids.length||selected.some(t=>!t||assigned.has(t.id)||t.date!==details.date)||new Set(selected.map(t=>t?.foodId)).size!==ids.length)throw Error('Select at least two ungrouped tastings of different foods on the same date.');

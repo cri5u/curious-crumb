@@ -1,6 +1,6 @@
 import {catalogue,groups,EMOJI_OPTIONS,suggestIcon,validEmoji} from './catalogue.js';
 import {ALLERGENS,allergenInfo,tastingSummary} from './allergens.js';
-import {KEY,blank,validate,update,exportData,merge,visibleFoods,allTastes,localDate,validDate,allMeals,adventureCount,mealForTaste,mealTastes,saveMeal,groupTastings,removeMeal,removeTastings,tastingStats,sortFoods} from './model.js';
+import {KEY,blank,validate,update,exportData,merge,visibleFoods,allTastes,localDate,validDate,allAdventures,adventureCount,adventureForTaste,adventureName,mealForTaste,mealTastes,saveAdventure,groupTastings,removeAdventure,removeMeal,removeTastings,tastingStats,sortFoods} from './model.js';
 const $=s=>document.querySelector(s);
 let data=blank(),filter='all',category='',allergenKind='',search='',sortMode='az',toastTimer,blocked=false;
 function status(t){$('#status').textContent=t}
@@ -26,7 +26,7 @@ modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
 const foods=()=>visibleFoods(data,catalogue),tastes=id=>allTastes(data).filter(t=>!id||id===t.foodId);
 const lookup=id=>foods().find(f=>f.id===id);
 function fireworks(){const stage=$('#confetti');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;stage.replaceChildren();for(let i=0;i<32;i++){const e=el('i',{class:'confetti-dot'});e.style.setProperty('--x',Math.random()*100+'%');e.style.setProperty('--c',['#789b5b','#d8a44b','#bd6a55','#729c9b'][i%4]);e.style.setProperty('--d',Math.random()*.25+'s');e.style.setProperty('--drift',(Math.random()-.5)*140+'px');stage.append(e)}setTimeout(()=>stage.replaceChildren(),1500)}
-function log(food,date=localDate(),notes=''){const first=tastes(food.id).length===0;if(mutate([{id:crypto.randomUUID(),kind:'taste',foodId:food.id,date,notes,deleted:false}])){if(first)fireworks();say(first?'A new little first! 🎉':'Tasting recorded ✓');return true}return false}
+function log(food,date=localDate(),notes=''){const first=tastes(food.id).length===0;if(mutate([{id:crypto.randomUUID(),kind:'taste',foodId:food.id,date,notes,deleted:false}])){if(first)fireworks();say(first?'A new little first! 🎉':'Adventure recorded ✓');return true}return false}
 function allergenBadges(f){return allergenInfo(f).map(a=>el('span',{class:'allergen-badge '+(a.type==='check'?'conditional':''),text:(a.type==='check'?'Check ingredients: ':a.type==='recorded'?'Recorded allergen: ':'EU allergen: ')+a.label}))}
 function render(){
  const all=foods(),ts=tastes(),stats=tastingStats(ts),counts=new Map([...stats].map(([id,s])=>[id,s.count]));
@@ -42,40 +42,40 @@ function render(){
 function dateInput(id,value=localDate()){return el('input',{id,type:'date',value,max:localDate(),required:''})}
 function notesInput(id,value=''){const t=el('textarea',{id,maxlength:'2000',rows:'3',placeholder:'Anything you want to remember…'});t.value=value;return t}
 function checkDate(date){if(!validDate(date)||date>localDate()){say('Choose a valid date, up to today.');return false}return true}
-function row(t,onBack,includeFood=false){
- const f=lookup(t.foodId),meal=mealForTaste(data,t.id);
- return el('div',{class:'history'},el('div',{class:'history-detail'},...(includeFood?[el('strong',{text:f?.name??'Unknown food'})]:[]),el('span',{text:t.date}),...(t.notes?[el('p',{class:'note',text:t.notes})]:[]),...(meal?[el('small',{class:'meal-linked',text:'🍽️ '+(meal.name||'Meal')})]:[])),
- ...(meal?[button('View meal',()=>mealDetails(meal.id,onBack))]:[button('Edit',()=>editTaste(t,onBack)),button('Delete',()=>{if(confirm('Remove this tasting?')&&transact(s=>removeTastings(s,[t.id],catalogue))){onBack();say('Tasting removed.')}},'danger')]));
+const titleFor=(a,ts=mealTastes(data,a))=>adventureName(a.name,ts.map(t=>lookup(t.foodId)?.name??'Unknown food'));
+const iconsFor=ts=>ts.slice(0,3).map(t=>lookup(t.foodId)?.icon??'🍽️').join(' ');
+function row(t,onBack){
+ const a=adventureForTaste(data,t.id);
+ return el('div',{class:'history'},el('div',{class:'history-detail'},el('span',{text:t.date}),...(t.notes?[el('p',{class:'note',text:t.notes})]:[]),...(a?[el('small',{class:'meal-linked',text:titleFor(a)})]:[])),...(a?[button('View adventure',()=>adventureDetails(a.id,onBack))]:[]));
 }
 function foodHistory(id){const f=lookup(id);if(!f){close();return}const rows=tastes(id),date=dateInput('tasteDate'),notes=notesInput('tasteNotes'),summary=tastingSummary(rows);
  dialog(f.icon+' '+f.name,...(allergenInfo(f).length?[el('div',{class:'allergen-detail'},...allergenBadges(f),el('p',{text:'Labels are based on the catalogue item or your notes. Check actual ingredients; tasting does not establish tolerance.'}))]:[]),el('div',{class:'tasting-summary'},el('strong',{text:summary.count+' recorded tasting'+(summary.count===1?'':'s')}),el('small',{text:summary.first?'First: '+summary.first+' · Last: '+summary.last:'No tastings recorded yet'})),el('div',{class:'actions'},button('Edit food',()=>foodEditor(f)),...(f.id.startsWith('custom:')?[button('Delete food',()=>{if(confirm('Delete this food and all '+rows.length+' of its tastings?')&&transact(s=>removeTastings(s,rows.map(t=>t.id),catalogue,[{...f,kind:'food',deleted:true}]))){close();say('Food removed.')}},'danger')]:[])),label('Record a tasting on','tasteDate'),date,label('Notes (optional)','tasteNotes'),notes,el('div',{class:'actions'},button('Add tasting',()=>{if(checkDate(date.value)&&log(f,date.value,notes.value.trim()))foodHistory(id)},'primary')),el('h3',{text:'History · '+rows.length}),...rows.map(t=>row(t,()=>foodHistory(id))),...(!rows.length?[el('p',{text:'No tastings yet.'})]:[]))}
 function globalHistory(){
- const ts=tastes(),ms=allMeals(data),linked=new Set(ms.flatMap(m=>m.tasteIds));
- const entries=[...ms,...ts.filter(t=>!linked.has(t.id))].sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??'').localeCompare(a.createdAt??'')||a.id.localeCompare(b.id));
- dialog('Tasting history',el('p',{text:ts.length+' food tasting'+(ts.length===1?'':'s')+' · '+ms.length+' logged meal'+(ms.length===1?'':'s')}),
- el('div',{class:'actions'},button('Group existing tastings',groupEditor)),el('p',{class:'meal-subtitle',text:'Ungrouped tastings are not automatically counted as meals.'}),
- ...entries.map(r=>r.kind==='meal'?el('div',{class:'history history-meal'},el('button',{type:'button',on:()=>mealDetails(r.id,globalHistory)},el('strong',{text:'🍽️ '+(r.name||'Meal')}),el('small',{text:r.date+' · '+r.tasteIds.length+' ingredient'+(r.tasteIds.length===1?'':'s')}),el('small',{text:mealTastes(data,r).map(t=>lookup(t.foodId)?.name??'Unknown food').join(', ')}))):row(r,globalHistory,true)),
- ...(!entries.length?[el('p',{text:'Your tastings will appear here.'})]:[]));
+ const entries=allAdventures(data);
+ dialog('Adventure history',el('p',{text:entries.length+' food adventure'+(entries.length===1?'':'s')}),
+ el('div',{class:'actions'},button('Group existing tastings',groupEditor)),
+ ...entries.map(a=>{const ts=mealTastes(data,a);return el('div',{class:'history history-meal'},el('button',{type:'button',class:'adventure-card',on:()=>adventureDetails(a.id,globalHistory)},el('span',{class:'adventure-icons','aria-hidden':'true',text:iconsFor(ts)}),el('span',{class:'adventure-card-text'},el('strong',{text:titleFor(a,ts)}),el('small',{text:a.date+' · '+ts.length+' ingredient'+(ts.length===1?'':'s')})),el('span',{class:'adventure-chevron','aria-hidden':'true',text:'›'})))}),
+ ...(!entries.length?[el('p',{text:'Your adventures will appear here.'})]:[]));
 }
 function mealAllergens(ingredients){
  const tags=new Map(),rank={check:0,catalogue:1,recorded:2};
  for(const f of ingredients)for(const a of allergenInfo(f))if(!tags.has(a.key)||rank[a.type]>rank[tags.get(a.key).type])tags.set(a.key,a);
  return [...tags.values()].map(a=>el('span',{class:'allergen-badge '+(a.type==='check'?'conditional':''),text:(a.type==='check'?'Check ingredients: ':a.type==='recorded'?'Recorded allergen: ':'EU allergen: ')+a.label}));
 }
-function mealDetails(id,back=globalHistory){
- const m=allMeals(data).find(x=>x.id===id);if(!m){back();return}
+function adventureDetails(id,back=globalHistory){
+ const m=allAdventures(data).find(x=>x.id===id);if(!m){back();return}
  const ts=mealTastes(data,m);
- dialog('🍽️ '+(m.name||'Meal'),el('p',{text:m.date+' · '+ts.length+' ingredient'+(ts.length===1?'':'s')+' · 1 logged meal'}),
+ dialog(iconsFor(ts)+' '+titleFor(m,ts),el('p',{text:m.date+' · '+ts.length+' ingredient'+(ts.length===1?'':'s')}),
  el('div',{class:'meal-summary'},...mealAllergens(ts.map(t=>lookup(t.foodId)))),el('p',{class:'meal-subtitle',text:'Ingredient labels are reminders, not proof of tolerance or safety.'}),
  ...(m.notes?[el('p',{class:'meal-note',text:m.notes})]:[]),
  ...ts.map(t=>{const f=lookup(t.foodId);return el('div',{class:'meal-ingredient'},el('strong',{text:(f?.icon??'🍽️')+' '+(f?.name??'Unknown food')}),...(t.notes?[el('p',{class:'meal-note',text:t.notes})]:[]))}),
- el('div',{class:'actions'},button('Back',back),button('Edit meal',()=>mealEditor(m,back),'primary')),
- el('div',{class:'actions'},button('Ungroup meal',()=>{if(confirm('Ungroup this meal? All ingredient tastings and their notes will stay. Shared meal name and notes will be removed.')&&transact(s=>removeMeal(s,id,catalogue,true))){back();say('Meal ungrouped.')} }),
- button('Delete meal',()=>{if(confirm('Delete this meal AND its '+ts.length+' ingredient tastings?')&&transact(s=>removeMeal(s,id,catalogue))){back();say('Meal removed.')}},'danger')));
+ el('div',{class:'actions'},button('Back',back),button('Edit adventure',()=>adventureEditor(m,back),'primary')),
+ el('div',{class:'actions'},...(ts.length>1?[button('Split adventure',()=>{if(confirm('Split into separate adventures? All ingredient tastings and their notes will stay. Shared name and notes will be removed.')&&transact(s=>removeMeal(s,id,catalogue,true))){back();say('Adventure split.')}})]:[]),
+ button('Delete adventure',()=>{if(confirm('Delete this adventure and its '+ts.length+' ingredient tasting'+(ts.length===1?'':'s')+'?')&&transact(s=>removeAdventure(s,id,catalogue))){back();say('Adventure removed.')}},'danger')));
 }
-function mealEditor(meal=null,back=()=>close()){
+function adventureEditor(meal=null,back=()=>close()){
  const previous=meal?mealTastes(data,meal):[],selected=new Map(previous.map(t=>[t.foodId,{foodId:t.foodId,tasteId:t.id,notes:t.notes}])),removed=new Map();
- const name=el('input',{id:'mealName',maxlength:'100',placeholder:'e.g. Lunch'});name.value=meal?.name??'';
+ const name=el('input',{id:'mealName',maxlength:'100',placeholder:'Automatic name'});name.value=meal?.name??'';
  const date=dateInput('mealDate',meal?.date??localDate()),notes=notesInput('mealNotes',meal?.notes??'');
  const searchBox=el('input',{id:'ingredientSearch',type:'search',placeholder:'Find an ingredient…','data-transient':''}),picker=el('div',{class:'meal-picker'}),chosen=el('div',{class:'meal-selected'}),summary=el('div',{class:'meal-summary'}),counter=el('p',{class:'meal-subtitle','aria-live':'polite'}),marker=el('input',{type:'hidden'});
  const available=foods().sort((a,b)=>a.name.localeCompare(b.name));
@@ -90,41 +90,42 @@ function mealEditor(meal=null,back=()=>close()){
    const remove=button('Remove',()=>{removed.set(t.foodId,t);selected.delete(t.foodId);refresh()});remove.setAttribute('aria-label','Remove ingredient: '+f.name);
    return el('div',{class:'meal-ingredient'},el('div',{class:'ingredient-head'},el('strong',{text:f.icon+' '+f.name}),remove),label(f.name+' notes (optional)',noteId),n);
   }));
-  counter.textContent=selected.size+' ingredient'+(selected.size===1?'':'s')+' · '+(selected.size?'1 meal':'0 meals');
+  counter.textContent=selected.size+' ingredient'+(selected.size===1?'':'s');
+  name.placeholder=adventureName('',[...selected.keys()].map(id=>available.find(f=>f.id===id).name));
   summary.replaceChildren(...mealAllergens([...selected.keys()].map(id=>available.find(f=>f.id===id))));
   refreshPicker();
  }
  searchBox.addEventListener('input',refreshPicker);refresh();
- dialog(meal?'Edit meal':'Log a meal',label('Meal name (optional)','mealName'),name,label('Date','mealDate'),date,
+ dialog(meal?'Edit adventure':'Log an adventure',label('Adventure name (optional)','mealName'),name,label('Date','mealDate'),date,
  label('Find ingredients','ingredientSearch'),searchBox,picker,counter,marker,chosen,summary,
- label('Shared meal notes (optional)','mealNotes'),notes,el('div',{class:'actions'},
- button('Cancel',()=>{if(allowDiscard())meal?mealDetails(meal.id,back):back()}),
- button(meal?'Save meal':'Log meal',()=>{
+ label('Shared adventure notes (optional)','mealNotes'),notes,el('div',{class:'actions'},
+ button('Cancel',()=>{if(allowDiscard())meal?adventureDetails(meal.id,back):back()}),
+ button(meal?'Save adventure':'Log adventure',()=>{
   if(!checkDate(date.value))return;if(!selected.size)return say('Select at least one ingredient.');
-  if(meal&&previous.some(t=>!selected.has(t.foodId))&&!confirm('Remove the deselected ingredient tastings from this meal and their food histories?'))return;
+  if(meal&&previous.some(t=>!selected.has(t.foodId))&&!confirm('Remove the deselected ingredient tastings from this adventure and their food histories?'))return;
   const first=[...selected.keys()].some(id=>!tastes(id).length);
-  if(transact(s=>saveMeal(s,{id:meal?.id,date:date.value,name:name.value.trim(),notes:notes.value.trim(),ingredients:[...selected.values()].map(t=>({...t,notes:t.notes.trim()}))},catalogue))){
-   if(meal)mealDetails(meal.id,back);else{close();if(first)fireworks()}say(meal?'Meal updated ✓':'Meal recorded ✓');
+  let savedId;
+  if(transact(s=>{const result=saveAdventure(s,{id:meal?.id,date:date.value,name:name.value.trim(),notes:notes.value,ingredients:[...selected.values()]},catalogue);savedId=result.id;return result.data})){
+   if(meal)adventureDetails(savedId,back);else{close();if(first)fireworks()}say(meal?'Adventure updated ✓':'Adventure recorded ✓');
   }
  },'primary')));
 }
 function groupEditor(){
  const ungrouped=tastes().filter(t=>!mealForTaste(data,t.id)),days=[...new Set(ungrouped.map(t=>t.date))];
  if(!days.length){say('No ungrouped tastings yet.');return}
- const date=el('select',{id:'groupDate'},...days.map(d=>el('option',{value:d,text:d}))),name=el('input',{id:'groupName',maxlength:'100'}),notes=notesInput('groupNotes'),list=el('div',{class:'group-list'});
+ const date=el('select',{id:'groupDate'},...days.map(d=>el('option',{value:d,text:d}))),name=el('input',{id:'groupName',maxlength:'100',placeholder:'Automatic name'}),notes=notesInput('groupNotes'),list=el('div',{class:'group-list'});
  let selections=[];
+ const updateName=()=>{name.placeholder=adventureName('',selections.filter(x=>x.box.checked).map(x=>lookup(x.t.foodId)?.name??'Unknown food'))};
  function refresh(){
   selections=ungrouped.filter(t=>t.date===date.value).map((t,i)=>{
    const f=lookup(t.foodId),box=el('input',{type:'checkbox',id:'groupTaste'+i,value:t.id}),span=el('span',{text:(f?.icon??'')+' '+(f?.name??'Unknown food')+(t.notes?' · '+t.notes:'')});
-   box.addEventListener('change',()=>{if(box.checked)for(const other of selections)if(other.t.foodId===t.foodId&&other.t.id!==t.id)other.box.checked=false});
+   box.addEventListener('change',()=>{if(box.checked)for(const other of selections)if(other.t.foodId===t.foodId&&other.t.id!==t.id)other.box.checked=false;updateName()});
    return {t,box,view:el('label',{class:'group-choice'},box,span)};
-  });list.replaceChildren(...selections.map(x=>x.view));
+  });list.replaceChildren(...selections.map(x=>x.view));updateName();
  }
  date.addEventListener('change',refresh);refresh();
- dialog('Group existing tastings',el('p',{text:'Choose tastings that actually belonged to the same meal. No dates or ingredients are guessed.'}),label('Date','groupDate'),date,list,label('Meal name (optional)','groupName'),name,label('Shared meal notes (optional)','groupNotes'),notes,el('div',{class:'actions'},button('Cancel',()=>{if(allowDiscard())globalHistory()}),button('Group meal',()=>{if(transact(s=>groupTastings(s,selections.filter(x=>x.box.checked).map(x=>x.t.id),{date:date.value,name:name.value.trim(),notes:notes.value.trim()},catalogue))){globalHistory();say('Meal grouped ✓')}},'primary')));
+ dialog('Group existing tastings',el('p',{text:'Choose tastings that actually belonged to the same adventure. No dates or ingredients are guessed.'}),label('Date','groupDate'),date,list,label('Adventure name (optional)','groupName'),name,label('Shared adventure notes (optional)','groupNotes'),notes,el('div',{class:'actions'},button('Cancel',()=>{if(allowDiscard())globalHistory()}),button('Group adventure',()=>{if(transact(s=>groupTastings(s,selections.filter(x=>x.box.checked).map(x=>x.t.id),{date:date.value,name:name.value.trim(),notes:notes.value.trim()},catalogue))){globalHistory();say('Adventure grouped ✓')}},'primary')));
 }
-function editTaste(t,back){const linked=mealForTaste(data,t.id);if(linked){mealEditor(linked,back);return}const date=dateInput('editDate',t.date),notes=notesInput('editNotes',t.notes),food=el('select',{id:'editFood'},...foods().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>el('option',{value:f.id,text:f.name})));food.value=t.foodId;
- dialog('Edit tasting',label('Food','editFood'),food,label('Date','editDate'),date,label('Notes (optional)','editNotes'),notes,el('div',{class:'actions'},button('Cancel',()=>{if(allowDiscard())back()}),button('Save',()=>{if(checkDate(date.value)&&mutate([{...t,foodId:food.value,date:date.value,notes:notes.value.trim()}])){back();say('Changes saved ✓')}},'primary')))}
 function foodEditor(f){const name=el('input',{id:'foodName',maxlength:'100',placeholder:'e.g. Mămăligă'});name.value=f?.name??'';const categories=[...new Set([...groups.map(g=>g[0]),...foods().map(x=>x.category)])];const cat=el('select',{id:'foodCategory'},...categories.map(c=>el('option',{value:c,text:c})));cat.value=f?.category??'Other';
  const automatic=el('option',{value:''});
  const icon=el('select',{id:'foodEmoji'},automatic,...Object.entries(EMOJI_OPTIONS).map(([value,text])=>el('option',{value,text:value+' '+text})));
@@ -146,12 +147,12 @@ function exportJSON(){read();if(blocked){say('Data cannot be read. Export raw st
 function rawExport(){try{const raw=localStorage.getItem(KEY);if(raw===null)return say('No saved data found.');download('curious-crumb-recovery-'+localDate()+'.json',raw)}catch{say('Storage cannot be accessed.')}}
 async function importFile(file){try{if(file.size>25000000)throw Error('Backup is too large.');const incoming=validate(JSON.parse(await file.text()),catalogue);read();if(blocked)throw Error('Existing storage is unreadable. Export raw data before attempting recovery.');const result=merge(data,incoming,catalogue);if(!confirm('Add '+result.added+' missing records? '+result.identical+' identical and '+result.conflicts+' conflicting records will remain unchanged.'))return;if(commit(result.data)){settings();say('Imported '+result.added+' records.')}}catch(e){say(e.message||'Unable to import. Existing records unchanged.')}}
 function settings(){const file=el('input',{type:'file',accept:'.json,application/json',id:'backupFile'});file.disabled=blocked;file.addEventListener('change',()=>file.files[0]&&importFile(file.files[0]));
- dialog('Settings & backup',el('p',{text:'Your data stays in this browser. Clearing site data, losing the device or changing the site address can lose access to your record. Keep a private JSON backup.'}),el('div',{class:'actions'},button(blocked?'Export raw storage':'Export JSON',blocked?rawExport:exportJSON,'primary')),label('Restore / merge JSON backup','backupFile'),file,el('p',{text:'Restore adds missing records; it never replaces existing IDs, including deleted records. Use an empty browser to restore an exact backup.'}),el('h3',{text:'Add to home screen'}),el('p',{text:'Android: open your browser menu and choose Install app or Add to home screen. iPhone: use Safari’s Share menu → Add to Home Screen. Back up first; browser and installed-app storage may differ.'}),el('p',{text:'The Curious Crumb v0.1.6 · Local only'}))}
+ dialog('Settings & backup',el('p',{text:'Your data stays in this browser. Clearing site data, losing the device or changing the site address can lose access to your record. Keep a private JSON backup.'}),el('div',{class:'actions'},button(blocked?'Export raw storage':'Export JSON',blocked?rawExport:exportJSON,'primary')),label('Restore / merge JSON backup','backupFile'),file,el('p',{text:'Restore adds missing records; it never replaces existing IDs, including deleted records. Use an empty browser to restore an exact backup.'}),el('h3',{text:'Add to home screen'}),el('p',{text:'Android: open your browser menu and choose Install app or Add to home screen. iPhone: use Safari’s Share menu → Add to Home Screen. Back up first; browser and installed-app storage may differ.'}),el('p',{text:'The Curious Crumb v0.1.7 · Local only'}))}
 function updateTabs(){document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter===filter)))}
 $('#search').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();render()});$('#category').addEventListener('change',e=>{category=e.target.value;render()});
 $('#allergenKind').append(...Object.entries(ALLERGENS).map(([value,text])=>el('option',{value,text})));$('#allergenKind').addEventListener('change',e=>{allergenKind=e.target.value;render()});
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;updateTabs();render()}));
-$('#sort').addEventListener('change',e=>{sortMode=e.target.value;render()});$('#logMeal').addEventListener('click',()=>mealEditor());
+$('#sort').addEventListener('change',e=>{sortMode=e.target.value;render()});$('#logMeal').addEventListener('click',()=>adventureEditor());
 $('#settings').addEventListener('click',settings);$('#newFood').addEventListener('click',()=>foodEditor());$('#history').addEventListener('click',globalHistory);
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){read();render();if($('#modal').open){close();say('Record updated in another tab.')}}});
 read();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>status('Saved on this device · Offline install unavailable'));

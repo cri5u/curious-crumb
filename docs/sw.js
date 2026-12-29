@@ -1,4 +1,4 @@
-const CACHE='curious-crumb-local-shell-v0.1.6-'+self.registration.scope;
+const CACHE='curious-crumb-local-shell-v0.1.7-'+self.registration.scope;
 const base=self.registration.scope;
 const files=['./','./index.html','./style.css','./app.js','./catalogue.js','./model.js','./allergens.js','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'].map(p=>new URL(p,base).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));

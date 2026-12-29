@@ -2,6 +2,13 @@
 
 User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
 
+## v0.1.7 — 2026-12-29
+
+- Unified adventure history, details, editing and deletion for standalone tastings and multi-ingredient meals, including links from individual food histories. One-tap Mark as tried and Tried again remain unchanged. Log an adventure accepts one or more ingredients.
+- Added live automatic ingredient names, abbreviated after two ingredients, with optional custom adventure names. Existing custom names stay intact; clearing a name restores automatic naming.
+- Edit an existing adventure to add/remove ingredients, update dates and shared/per-food notes. Split multi-ingredient adventures or manually group unlinked tastings only when explicitly selected; no date-inferred grouping.
+- Existing standalone records are rendered as one-ingredient adventures without migration. Explicit edits promoting a standalone to an associated meal retain the original tasting ID and notes if the ingredient remains selected. Storage key and version 2 format, backup/restore, allergen histories and dashboard counting remain unchanged.
+
 ## v0.1.6 — 2026-12-29
 
 - Simplified dashboard to Foods discovered and Food adventures. Each active grouped meal or standalone tasting counts as one adventure; separate occasions on the same day are never automatically merged. Deleted records do not count.

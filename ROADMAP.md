@@ -1,6 +1,6 @@
 # The Curious Crumb — roadmap
 
-**Status snapshot: 2026-12-29.** Current release: [v0.1.6](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
+**Status snapshot: 2026-12-29.** Current release: [v0.1.7](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
 
 ## Operating decisions
 
@@ -22,6 +22,7 @@ See [CHANGELOG.md](CHANGELOG.md) for precise release contents and verification:
 
 - v0.1.5: explicit multi-ingredient meals, shared/individual notes, grouping existing tastings, edit/delete/ungroup, allergen reminders and catalogue sorting. Separate counts for unique foods, tastings and logged meals; historical adventures are not inferred.
 - v0.1.6: two dashboard counters: unique foods and adventures. Each explicit meal or standalone tasting counts once; dates never imply grouping. Ingredient-level data preserved.
+- v0.1.7: unified adventure history, editing and deletion; automatic ingredient-based names, optional custom names, consistent single/multi-ingredient experience while retaining quick logging. Existing storage schema and explicit groupings preserved.
 
 ## Agreed future direction (not started)
 
@@ -30,7 +31,7 @@ Suggested implementation order, subject to owner approval and available time. In
 | Priority suggestion | Work |
 | --- | --- |
 | First local feature | [#1 Culinary passport, first-food stamps and milestones](https://github.com/cri5u/curious-crumb/issues/1) — build on existing celebration and adventure counting; detailed food statistics and Curious Crumb Wrapped as below; no fixed thresholds yet |
-| Recipe foundation | [#2 Recipe catalogue and easy custom recipe editor](https://github.com/cri5u/curious-crumb/issues/2) — stable ingredient links, easy population; log an eaten recipe as a meal with all actually tasted ingredients selected (allow deselection), keeping ingredient histories and allergen reminders; bulk import is exploratory |
+| Recipe foundation | [#2 Recipe catalogue and easy custom recipe editor](https://github.com/cri5u/curious-crumb/issues/2) — stable ingredient links, easy population; log an eaten recipe as an adventure using the recipe name, with all actually tasted ingredients selected (allow deselection), keeping ingredient histories and allergen reminders; bulk import is exploratory |
 | After recipe foundation | [#3 Recipe discovery, unlocking and ingredient allergen reminders](https://github.com/cri5u/curious-crumb/issues/3) — unlock using recorded tastings; never a safety clearance |
 | Content research gate | [#4 Evidence-based nutrient information and food tags](https://github.com/cri5u/curious-crumb/issues/4) — iron, vitamin C, other useful tags and filters; separate release after the v0.1.4 catalogue expansion; verify sources/thresholds/units |
 | Content research gate | [#5 Evidence-based age, preparation and food safety guidance](https://github.com/cri5u/curious-crumb/issues/5) — verify preparation/readiness and local guidance before publication |

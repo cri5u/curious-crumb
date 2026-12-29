@@ -1,4 +1,4 @@
-# The Curious Crumb v0.1.6
+# The Curious Crumb v0.1.7
 
 Single-user, mobile-first tasting diary. The 256 generic food names and icons are a catalogue, not recommendations. No actual personal food records are included.
 
@@ -9,8 +9,9 @@ Prioritises everyday Dutch groceries and accessible international ingredients; s
 - Dashboard shows only **Foods discovered** (unique foods with active tasting records) and **Food adventures** (one per explicitly logged meal or ungrouped tasting). Separate occasions on the same day remain separate; no automatic date grouping. Ingredient-level exposure counts remain available in individual histories and are retained for future Passport statistics.
 - Search, filter or sort foods alphabetically, by frequency, or by most/least recent recorded tasting. Untried foods appear last for recency sorts. Tap **Mark as tried** or **Tried again** for a one-tap tasting dated today.
 - Tap a food name to see its history, add a past tasting with optional notes, or edit the food name/category.
-- **Log a meal** records one tasting per selected food and one meal, with optional meal name, shared notes and per-food notes. Quick single-food logs remain available; they are not automatically counted as meals.
-- **History** shows explicit meals and ungrouped tastings. Group at least two existing same-date tastings of different foods manually; grouping does not duplicate or alter the original tasting records. Edit meals, ungroup (keeps ingredient records; removes shared meal name/notes), or delete the meal and all linked tastings. Individual food histories link to the meal. Deleting a custom food also deletes its tastings and updates affected meals, after confirmation. Built-in foods can be renamed, not removed.
+- **Log an adventure** records one tasting per selected ingredient and one adventure. Quick one-tap **Mark as tried** / **Tried again** create simple single-ingredient adventures without asking for a name. All adventures have automatic ingredient-based names (abbreviated after two names); optional custom names override automatic names and clearing a custom name restores automatic naming. Shared and per-ingredient notes remain separate.
+- **History** shows every adventure in the same card and editing flow. Add/remove ingredients, rename, or change dates and notes. Group at least two unlinked same-date tastings of distinct foods manually; no automatic date grouping. Split a multi-ingredient adventure into separate adventures (keeps individual notes, explicitly removes shared name/notes), or delete an adventure and all linked tastings. Individual food histories link to the same adventure. Deleting a custom food also deletes its tastings and updates affected adventures, after confirmation. Built-in foods can be renamed, not removed.
+- No migration on load: older standalone tastings are displayed as one-ingredient adventures. A simple single edit keeps its original tasting ID; explicitly adding ingredients, custom naming or shared notes creates an associated meal record only as needed. Backups and storage schema stay at v2.
 - Settings → Export JSON saves a private backup. Restore validates the entire file before writing. It adds missing IDs only; existing IDs, including deletion tombstones, are never overwritten. Restore an exact snapshot in a fresh browser profile/storage.
 - On Android use the browser's Install app/Add to Home screen menu; on iOS use Safari Share → Add to Home Screen. First load needs connectivity. After the service worker installs, the app shell and data work offline.
 
