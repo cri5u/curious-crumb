@@ -20,7 +20,7 @@ test('all 14 manual tags valid; invalid, duplicate, non-array or prototype keys 
  for(const bad of [null,'milk',['milk','milk'],['unknown'],['constructor'],[12]])assert(!validAllergens(bad));
  for(const bad of [['x'],['milk','milk']])assert.throws(()=>validate({...blank(),records:[{...custom,allergens:bad}]},catalogue));
 });
-test('v0.1 storage loads without migration; optional labels round-trip and retain IDs, dates, notes and tombstones',()=>{
+test('v0.1 records load losslessly; optional labels round-trip and retain IDs, dates, notes and tombstones',()=>{
  const old=update(blank(),[custom,taste],catalogue,'2026-12-28T00:00:00.000Z');
  assert.equal(KEY,'curious-crumb:local:v1');assert.deepEqual(validate(old,catalogue),old);
  const newer=update(old,[{...custom,allergens:['mustard','milk']}],catalogue);

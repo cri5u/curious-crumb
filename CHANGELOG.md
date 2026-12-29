@@ -2,6 +2,15 @@
 
 User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
 
+## v0.1.5 — 2026-12-29
+
+- Added meal logging with searchable multi-ingredient selection, optional meal name, date, shared and individual notes, allergen-category reminders, and separate totals for unique foods, food tastings and explicitly logged meals.
+- History displays meals as single grouped entries; each ingredient still appears in its individual food history. Edit dates, ingredients and notes, or ungroup a meal while retaining its tasting records. Deleting a meal deletes its linked tastings after confirmation.
+- Manually group previously recorded same-date tastings of distinct foods without duplicating them or changing their original IDs. No inferred historical meal membership.
+- Added five catalogue sorting options that work with existing filters: alphabetical, least/most tried, most recent and longest since last tried. Recency sorts place never-tried foods last.
+- Storage schema v2 accepts v1 records and backups without changing the existing storage key, food IDs, tasting IDs or prior notes. Schema v2 backups require v0.1.5 or later. Meal relations and deletion tombstones are validated atomically, including on restore. Offline shell updated.
+- Recipe implementation, nutrient filters and infrastructure remain separate future work.
+
 ## v0.1.4 — 2026-12-29
 
 - Added 75 foods (256 total), independently curated for everyday Dutch supermarkets and accessible international aisles/shops. Expanded legumes, vegetables, grains, seafood, dairy, seeds, nut butters and pantry ingredients. Availability varies by shop and season; the catalogue is not a feeding recommendation.

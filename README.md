@@ -1,4 +1,4 @@
-# The Curious Crumb v0.1.4
+# The Curious Crumb v0.1.5
 
 Single-user, mobile-first tasting diary. The 256 generic food names and icons are a catalogue, not recommendations. No actual personal food records are included.
 
@@ -6,20 +6,21 @@ Single-user, mobile-first tasting diary. The 256 generic food names and icons ar
 Prioritises everyday Dutch groceries and accessible international ingredients; stock varies by shop and season. Existing custom foods are not automatically merged with new built-in foods, even if the names match. Check actual ingredients and age-appropriate preparation independently; the catalogue is not a list of foods recommended for babies. Nutrient filters are deferred.
 
 ## Use
-- Search or filter foods. Tap **Mark as tried** or **Tried again** for a one-tap tasting dated today.
+- Search, filter or sort foods alphabetically, by frequency, or by most/least recent recorded tasting. Untried foods appear last for recency sorts. Tap **Mark as tried** or **Tried again** for a one-tap tasting dated today.
 - Tap a food name to see its history, add a past tasting with optional notes, or edit the food name/category.
-- **History** shows all tastings. Edit the food, date or notes; delete individual tastings. Deleting a custom food also deletes its tastings, after confirmation. Built-in foods can be renamed, not removed.
+- **Log a meal** records one tasting per selected food and one meal, with optional meal name, shared notes and per-food notes. Quick single-food logs remain available; they are not automatically counted as meals.
+- **History** shows explicit meals and ungrouped tastings. Group at least two existing same-date tastings of different foods manually; grouping does not duplicate or alter the original tasting records. Edit meals, ungroup (keeps ingredient records; removes shared meal name/notes), or delete the meal and all linked tastings. Individual food histories link to the meal. Deleting a custom food also deletes its tastings and updates affected meals, after confirmation. Built-in foods can be renamed, not removed.
 - Settings → Export JSON saves a private backup. Restore validates the entire file before writing. It adds missing IDs only; existing IDs, including deletion tombstones, are never overwritten. Restore an exact snapshot in a fresh browser profile/storage.
 - On Android use the browser's Install app/Add to Home screen menu; on iOS use Safari Share → Add to Home Screen. First load needs connectivity. After the service worker installs, the app shell and data work offline.
 
 ## Food icons
-The catalogue uses exact or visually related Unicode food emoji when available, otherwise neutral food-family icons. Custom foods suggest a symbol from known names and common aliases or their chosen category. Select Food icon in the editor to choose a picker icon, enter your own emoji or reset to Automatic. Emoji are decorative only; allergen labels are independent. Rendering varies with the device's emoji font. Optional food-level `emoji` is a validated selection preserved in JSON backups; old records need no migration.
+The catalogue uses exact or visually related Unicode food emoji when available, otherwise neutral food-family icons. Custom foods suggest a symbol from known names and common aliases or their chosen category. Select Food icon in the editor to choose a picker icon, enter your own emoji or reset to Automatic. Emoji are decorative only; allergen labels are independent. Rendering varies with the device's emoji font. Optional food-level `emoji` is a validated selection preserved in JSON backups; old icon records need no field conversion.
 
 ## Allergen reminders (v0.1.1)
 - Catalogue labels are based on the EU list of 14 declarable allergen categories: https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng (Annex II). Prepared foods may vary; “Check ingredients” is a prompt, not a confirmed ingredient list. No label means neither allergen-free nor safe.
 - Filter by Allergens, then optionally choose a group. Add ingredient-specific labels when editing or adding a food (all 14 available, including mustard and sulphites). Catalogue labels remain as reminders even if the food name changes; use a different food entry if the ingredient changes. The EU sulphite declaration threshold is above 10 mg/kg or 10 mg/L.
 - Food details show first and last recorded tastings and total records, not confirmed ingestion, tolerance, or an allergy diagnosis. Labels describe the food record, not historical ingredient-level exposure.
-- Existing storage stays at version 1 and retains all old IDs and fields. Optional food-level `allergens` is a validated array of category keys, preserved in backups. Older releases do not preserve this optional field; use v0.1.1 or later when restoring backups with labels.
+- Existing records retain all old IDs and fields; v0.1.5 uses schema version 2 with the same storage key. Optional food-level `allergens` is a validated array of category keys, preserved in backups. Older releases do not preserve this optional field; use the current release when restoring backups.
 
 ## Deploy (free GitHub Pages)
 1. Create a **new public** repository called `curious-crumb`. Public source is required for free Pages on GitHub Free. Do not upload personal backups. Never use the Schoolbag repository.
@@ -32,9 +33,10 @@ There is no authentication, server, sync, analytics, third-party runtime depende
 Local storage is not encrypted by the app. Anyone with access to the browser profile can access the record, and same-origin sites can technically access localStorage; GitHub Pages projects under the same username share an origin. Only use trusted code on that origin. The application is independent of Schoolbag (separate repository, namespaced key, scoped service worker); no Schoolbag resources are used. Clearing site data, private browsing, reinstalling or changing the site origin can lose access to records. Keep private backups outside GitHub. Use a single active tab; concurrent writes across tabs are not supported. The app displays storage failures instead of silently resetting the record.
 
 ## Versioned migration contract
-The version-1 JSON envelope has `format: "curious-crumb"`, `version: 1`, `records: []`, plus `exportedAt` on exports.
+The version-2 JSON envelope has `format: "curious-crumb"`, `version: 2`, `records: []`, plus `exportedAt` on exports. Version-1 backups and browser records are accepted and upgraded without guessing meal membership; the storage key stays unchanged. Older app versions cannot read v2, so use v0.1.5 or later for restoring new backups. The upgrade writes v2 on the next save; exporting also produces v2.
 - Food records: stable catalogue `food:...` ID overrides or `custom:<UUID>`, kind `food`, name, category, deleted, createdAt, updatedAt.
 - Taste records: UUID, kind `taste`, foodId, date (local YYYY-MM-DD), notes (optional text), deleted, createdAt, updatedAt.
+- Meal records: UUID, kind `meal`, name, shared notes, date, linked `tasteIds`, deleted, timestamps. One active tasting can belong to at most one meal, with one tasting per food and matching dates. Meal membership does not duplicate records. A meal must retain at least one active ingredient; removal of the final ingredient tombstones the meal. Conflicting merges that would violate these relationships are rejected without modifying existing data.
 - Timestamp values are ISO UTC; historical date stays a local calendar date. Existing prototype JSON exports without notes or timestamp fields can be imported. The old prototype's raw Cloudflare sync queue is not an export and is not read automatically.
 - Deletion is a tombstone; do not recycle IDs. Deleted tastings retain their ID, date and food reference for anti-resurrection protection, but the app clears their notes. Earlier exported backup files are not changed. Preserve timestamps, IDs, notes, deleted records, and catalogue IDs in future migrations. A future D1 importer should load food records before tastings using stable IDs and transactional validation, compare records and tombstones with the original export, and only then switch to an explicitly authorised remote service. No Cloudflare setup is present or needed now.
 

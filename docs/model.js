@@ -1,6 +1,6 @@
 import {validAllergens} from './allergens.js';
 import {validEmoji,foodIcon} from './catalogue.js';
-export const FORMAT='curious-crumb', VERSION=1, KEY='curious-crumb:local:v1';
+export const FORMAT='curious-crumb', VERSION=2, KEY='curious-crumb:local:v1';
 export const blank=()=>({format:FORMAT,version:VERSION,records:[]});
 export function localDate(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -8,7 +8,7 @@ export const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!i
 const str=(v,max)=>typeof v==='string'&&v.length<=max;
 const stamp=v=>typeof v==='string'&&!isNaN(Date.parse(v))&&new Date(v).toISOString()===v;
 export function validate(data,catalogue){
- if(!data||data.format!==FORMAT||data.version!==VERSION||!Array.isArray(data.records)||data.records.length>50000)throw Error('Unsupported or invalid Curious Crumb data.');
+ if(!data||data.format!==FORMAT||![1,VERSION].includes(data.version)||!Array.isArray(data.records)||data.records.length>50000)throw Error('Unsupported or invalid Curious Crumb data.');
  const ids=new Set(),foodIds=new Set(catalogue.map(x=>x.id)),records=[];
  for(const r of data.records){
   if(!r||typeof r.id!=='string'||ids.has(r.id)||typeof r.deleted!=='boolean')throw Error('Invalid or duplicate record ID.');
@@ -22,6 +22,9 @@ export function validate(data,catalogue){
   }else if(r.kind==='taste'){
    if(!uuid.test(r.id)||typeof r.foodId!=='string'||!validDate(r.date)||!str(r.notes??'',2000))throw Error('Invalid tasting record.');
    item={id:r.id,kind:r.kind,foodId:r.foodId,date:r.date,notes:r.notes??'',deleted:r.deleted};
+  }else if(r.kind==='meal'&&data.version===VERSION){
+   if(!uuid.test(r.id)||!validDate(r.date)||!str(r.name??'',100)||!str(r.notes??'',2000)||!Array.isArray(r.tasteIds)||r.tasteIds.length>50000||new Set(r.tasteIds).size!==r.tasteIds.length||!r.tasteIds.every(id=>typeof id==='string'&&uuid.test(id)))throw Error('Invalid meal record.');
+   item={id:r.id,kind:r.kind,date:r.date,name:r.name??'',notes:r.notes??'',tasteIds:[...r.tasteIds],deleted:r.deleted};
   }else throw Error('Unknown record type.');
   for(const field of ['createdAt','updatedAt'])if(r[field]!==undefined){if(!stamp(r[field]))throw Error('Invalid record timestamp.');item[field]=r[field]}
   records.push(item);
@@ -29,6 +32,18 @@ export function validate(data,catalogue){
  if(records.some(r=>r.kind==='taste'&&!foodIds.has(r.foodId)))throw Error('A tasting refers to an unknown food.');
  const hidden=new Set(records.filter(r=>r.kind==='food'&&r.deleted).map(r=>r.id));
  if(records.some(r=>r.kind==='taste'&&!r.deleted&&hidden.has(r.foodId)))throw Error('A live tasting refers to a deleted food.');
+ const tasteById=new Map(records.filter(r=>r.kind==='taste').map(r=>[r.id,r])),assigned=new Set();
+ for(const meal of records.filter(r=>r.kind==='meal')){
+  if(meal.tasteIds.some(id=>!tasteById.has(id)))throw Error('A meal refers to an unknown tasting.');
+  if(meal.deleted)continue;
+  if(!meal.tasteIds.length)throw Error('A meal must contain at least one tasting.');
+  const seenFoods=new Set();
+  for(const id of meal.tasteIds){
+   const t=tasteById.get(id);
+   if(t.deleted||t.date!==meal.date||assigned.has(id)||seenFoods.has(t.foodId))throw Error('Inconsistent meal ingredients or dates.');
+   assigned.add(id);seenFoods.add(t.foodId);
+  }
+ }
  return {format:FORMAT,version:VERSION,records};
 }
 export function update(data,changes,catalogue,now=new Date().toISOString()){
@@ -50,3 +65,55 @@ export function visibleFoods(data,catalogue){
  return [...map.values()];
 }
 export function allTastes(data){return data.records.filter(r=>r.kind==='taste'&&!r.deleted).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??'').localeCompare(a.createdAt??'')||a.id.localeCompare(b.id))}
+
+// Meals link existing tasting IDs. A tasting remains the sole source of per-food counts.
+export function allMeals(data){return data.records.filter(r=>r.kind==='meal'&&!r.deleted).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??'').localeCompare(a.createdAt??'')||a.id.localeCompare(b.id))}
+export function mealForTaste(data,id){return allMeals(data).find(m=>m.tasteIds.includes(id))}
+export function mealTastes(data,meal){const map=new Map(allTastes(data).map(t=>[t.id,t]));return meal.tasteIds.map(id=>map.get(id)).filter(Boolean)}
+export function saveMeal(data,details,catalogue,newId=()=>crypto.randomUUID()){
+ const old=details.id?allMeals(data).find(m=>m.id===details.id):null;
+ if(details.id&&!old)throw Error('Meal no longer exists.');
+ const previous=old?mealTastes(data,old):[],byId=new Map(previous.map(t=>[t.id,t]));
+ if(!details.ingredients.length)throw Error('Select at least one ingredient.');
+ const used=new Set(),changes=[];
+ for(const ing of details.ingredients){
+  const existing=ing.tasteId?byId.get(ing.tasteId):null;
+  if(ing.tasteId&&(!existing||existing.foodId!==ing.foodId))throw Error('Meal ingredient no longer exists.');
+  if(used.has(ing.foodId))throw Error('Choose each ingredient only once.');
+  used.add(ing.foodId);changes.push({...existing,id:existing?.id??newId(),kind:'taste',foodId:ing.foodId,date:details.date,notes:ing.notes??'',deleted:false});
+ }
+ const tasteIds=changes.map(t=>t.id);
+ changes.push(...previous.filter(t=>!tasteIds.includes(t.id)).map(t=>({...t,notes:'',deleted:true})));
+ changes.push({...old,id:old?.id??newId(),kind:'meal',date:details.date,name:details.name??'',notes:details.notes??'',tasteIds,deleted:false});
+ return update(data,changes,catalogue);
+}
+export function groupTastings(data,ids,details,catalogue,newId=()=>crypto.randomUUID()){
+ const ts=allTastes(data),byId=new Map(ts.map(t=>[t.id,t])),assigned=new Set(allMeals(data).flatMap(m=>m.tasteIds)),selected=ids.map(id=>byId.get(id));
+ if(ids.length<2||new Set(ids).size!==ids.length||selected.some(t=>!t||assigned.has(t.id)||t.date!==details.date)||new Set(selected.map(t=>t?.foodId)).size!==ids.length)throw Error('Select at least two ungrouped tastings of different foods on the same date.');
+ return update(data,[{id:newId(),kind:'meal',date:details.date,name:details.name??'',notes:details.notes??'',tasteIds:[...ids],deleted:false}],catalogue);
+}
+const deletedMeal=m=>({...m,name:'',notes:'',deleted:true});
+export function removeTastings(data,ids,catalogue,extra=[]){
+ const remove=new Set(ids),changes=allTastes(data).filter(t=>remove.has(t.id)).map(t=>({...t,notes:'',deleted:true}));
+ for(const m of allMeals(data)){
+  const remaining=m.tasteIds.filter(id=>!remove.has(id));
+  if(remaining.length!==m.tasteIds.length)changes.push(remaining.length?{...m,tasteIds:remaining}:deletedMeal(m));
+ }
+ return update(data,[...extra,...changes],catalogue);
+}
+export function removeMeal(data,id,catalogue,keepTastings=false){
+ const meal=allMeals(data).find(m=>m.id===id);if(!meal)throw Error('Meal no longer exists.');
+ return keepTastings?update(data,[deletedMeal(meal)],catalogue):removeTastings(data,meal.tasteIds,catalogue);
+}
+export function tastingStats(records){
+ const stats=new Map();for(const t of records){if(t.deleted)continue;const s=stats.get(t.foodId)??{count:0,last:''};s.count++;if(t.date>s.last)s.last=t.date;stats.set(t.foodId,s)}return stats;
+}
+export function sortFoods(foods,stats,mode='az'){
+ const info=id=>stats.get(id)??{count:0,last:''};
+ return [...foods].sort((a,b)=>{const x=info(a.id),y=info(b.id);let d=0;
+  if(mode==='least')d=x.count-y.count;
+  if(mode==='most')d=y.count-x.count;
+  if(mode==='recent'||mode==='oldest')d=(!x.last)-(!y.last)||(mode==='recent'?y.last.localeCompare(x.last):x.last.localeCompare(y.last));
+  return d||a.name.localeCompare(b.name)||a.id.localeCompare(b.id);
+ });
+}

@@ -1,18 +1,19 @@
 import {catalogue,groups,EMOJI_OPTIONS,suggestIcon,validEmoji} from './catalogue.js';
 import {ALLERGENS,allergenInfo,tastingSummary} from './allergens.js';
-import {KEY,blank,validate,update,exportData,merge,visibleFoods,allTastes,localDate,validDate} from './model.js';
+import {KEY,blank,validate,update,exportData,merge,visibleFoods,allTastes,localDate,validDate,allMeals,mealForTaste,mealTastes,saveMeal,groupTastings,removeMeal,removeTastings,tastingStats,sortFoods} from './model.js';
 const $=s=>document.querySelector(s);
-let data=blank(),filter='all',category='',allergenKind='',search='',toastTimer,blocked=false;
+let data=blank(),filter='all',category='',allergenKind='',search='',sortMode='az',toastTimer,blocked=false;
 function status(t){$('#status').textContent=t}
 function say(t){const feedback=$('#modalFeedback');if($('#modal').open&&feedback){feedback.textContent=t;return}$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3700)}
 function read(){try{const raw=localStorage.getItem(KEY);data=raw?validate(JSON.parse(raw),catalogue):blank();blocked=false;status('Saved on this device only')}catch{blocked=true;status('Storage could not be read. Do not clear browser data.');}}
 function commit(next){if(blocked){say('Storage is unavailable. Nothing was changed.');return false}try{localStorage.setItem(KEY,JSON.stringify(next));data=next;render();return true}catch{say('Unable to save. Nothing was changed.');return false}}
 function mutate(changes){read();if(blocked)return false;try{return commit(update(data,changes,catalogue))}catch(e){say(e.message);return false}}
+function transact(fn){read();if(blocked)return false;try{return commit(fn(data))}catch(e){say(e.message);return false}}
 function el(tag,props={},...children){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')e.className=v;else if(k==='on')e.addEventListener('click',v);else if(k==='text')e.textContent=v;else e.setAttribute(k,v)}e.append(...children);return e}
 const button=(text,on,cls='')=>el('button',{type:'button',text,on,class:cls});
 const label=(text,id)=>el('label',{text,for:id});
 let baseline='',outsideDown=false;
-const snapshot=()=>JSON.stringify([...$('#modalContent').querySelectorAll('input:not([type=file]),select,textarea')].map(e=>e.type==='checkbox'?e.checked:e.value));
+const snapshot=()=>JSON.stringify([...$('#modalContent').querySelectorAll('input:not([type=file]):not([data-transient]),select,textarea')].map(e=>e.type==='checkbox'?e.checked:e.value));
 function allowDiscard(){return snapshot()===baseline||confirm('Discard unsaved changes? Select Cancel to keep editing.');}
 function dismiss(){if(allowDiscard())close()}
 function dialog(title,...children){const d=$('#modal');$('#modalContent').replaceChildren(el('div',{class:'dialog-heading'},el('h2',{text:title,id:'dialogTitle'}),button('×',dismiss,'close-dialog')),...children,el('p',{id:'modalFeedback',role:'status','aria-live':'polite',class:'modal-feedback'}));$('#modalContent .close-dialog').setAttribute('aria-label','Close dialog');d.setAttribute('aria-labelledby','dialogTitle');baseline=snapshot();if(!d.open)d.showModal()}
@@ -28,24 +29,101 @@ function fireworks(){const stage=$('#confetti');if(matchMedia('(prefers-reduced-
 function log(food,date=localDate(),notes=''){const first=tastes(food.id).length===0;if(mutate([{id:crypto.randomUUID(),kind:'taste',foodId:food.id,date,notes,deleted:false}])){if(first)fireworks();say(first?'A new little first! 🎉':'Tasting recorded ✓');return true}return false}
 function allergenBadges(f){return allergenInfo(f).map(a=>el('span',{class:'allergen-badge '+(a.type==='check'?'conditional':''),text:(a.type==='check'?'Check ingredients: ':a.type==='recorded'?'Recorded allergen: ':'EU allergen: ')+a.label}))}
 function render(){
- const all=foods(),ts=tastes(),counts=new Map();for(const t of ts)counts.set(t.foodId,(counts.get(t.foodId)||0)+1);
- $('#unique').textContent=counts.size;$('#total').textContent=ts.length;
+ const all=foods(),ts=tastes(),stats=tastingStats(ts),counts=new Map([...stats].map(([id,s])=>[id,s.count]));
+ $('#unique').textContent=counts.size;$('#total').textContent=ts.length;$('#meals').textContent=allMeals(data).length;
  const cat=$('#category'),categories=[...new Set(all.map(f=>f.category))].sort();cat.replaceChildren(el('option',{value:'',text:'All categories'}),...categories.map(c=>el('option',{value:c,text:c})));if(!categories.includes(category))category='';cat.value=category;
  $('#allergenKind').hidden=filter!=='allergens';$('#allergenNotice').hidden=filter!=='allergens';
- const subset=all.filter(f=>(!category||f.category===category)&&f.name.toLowerCase().includes(search)&&(filter==='all'||(filter==='allergens'?allergenInfo(f).some(a=>!allergenKind||a.key===allergenKind):filter==='tried'?counts.has(f.id):!counts.has(f.id)))).sort((a,b)=>a.name.localeCompare(b.name));
+ const subset=sortFoods(all.filter(f=>(!category||f.category===category)&&f.name.toLowerCase().includes(search)&&(filter==='all'||(filter==='allergens'?allergenInfo(f).some(a=>!allergenKind||a.key===allergenKind):filter==='tried'?counts.has(f.id):!counts.has(f.id)))),stats,sortMode);
  $('#count').textContent=subset.length+' foods';$('#listTitle').textContent=filter==='tried'?'Little firsts':filter==='new'?'Yet to try':filter==='allergens'?'Allergen-labelled foods':'The food list';
  const list=$('#foods');list.replaceChildren();for(const f of subset){const n=counts.get(f.id)||0;const b=button(n?'Tried again':'Mark as tried',()=>log(f),'taste-button '+(n?'again':'primary'));b.disabled=blocked;b.setAttribute('aria-label',(n?'Tried again: ':'Mark as tried: ')+f.name);
  const ident=button('',()=>foodHistory(f.id),'identity');ident.append(el('span',{class:'emoji',text:f.icon,'aria-hidden':'true'}),el('span',{},el('strong',{text:f.name}),el('small',{text:n?'Tried '+n+(n===1?' time':' times'):f.category}),...allergenBadges(f)));list.append(el('article',{class:'food'},ident,b))}
- if(!subset.length)list.append(el('p',{class:'empty',text:'No matching foods yet.'}));$('#newFood').disabled=blocked;
+ if(!subset.length)list.append(el('p',{class:'empty',text:'No matching foods yet.'}));$('#newFood').disabled=blocked;$('#logMeal').disabled=blocked;
 }
 function dateInput(id,value=localDate()){return el('input',{id,type:'date',value,max:localDate(),required:''})}
 function notesInput(id,value=''){const t=el('textarea',{id,maxlength:'2000',rows:'3',placeholder:'Anything you want to remember…'});t.value=value;return t}
 function checkDate(date){if(!validDate(date)||date>localDate()){say('Choose a valid date, up to today.');return false}return true}
-function row(t,onBack,includeFood=false){const f=lookup(t.foodId);return el('div',{class:'history'},el('div',{class:'history-detail'},...(includeFood?[el('strong',{text:f?.name??'Unknown food'})]:[]),el('span',{text:t.date}),...(t.notes?[el('p',{class:'note',text:t.notes})]:[])),button('Edit',()=>editTaste(t,onBack)),button('Delete',()=>{if(confirm('Remove this tasting?')&&mutate([{...t,notes:'',deleted:true}])){onBack();say('Tasting removed.')}},'danger'))}
+function row(t,onBack,includeFood=false){
+ const f=lookup(t.foodId),meal=mealForTaste(data,t.id);
+ return el('div',{class:'history'},el('div',{class:'history-detail'},...(includeFood?[el('strong',{text:f?.name??'Unknown food'})]:[]),el('span',{text:t.date}),...(t.notes?[el('p',{class:'note',text:t.notes})]:[]),...(meal?[el('small',{class:'meal-linked',text:'🍽️ '+(meal.name||'Meal')})]:[])),
+ ...(meal?[button('View meal',()=>mealDetails(meal.id,onBack))]:[button('Edit',()=>editTaste(t,onBack)),button('Delete',()=>{if(confirm('Remove this tasting?')&&transact(s=>removeTastings(s,[t.id],catalogue))){onBack();say('Tasting removed.')}},'danger')]));
+}
 function foodHistory(id){const f=lookup(id);if(!f){close();return}const rows=tastes(id),date=dateInput('tasteDate'),notes=notesInput('tasteNotes'),summary=tastingSummary(rows);
- dialog(f.icon+' '+f.name,...(allergenInfo(f).length?[el('div',{class:'allergen-detail'},...allergenBadges(f),el('p',{text:'Labels are based on the catalogue item or your notes. Check actual ingredients; tasting does not establish tolerance.'}))]:[]),el('div',{class:'tasting-summary'},el('strong',{text:summary.count+' recorded tasting'+(summary.count===1?'':'s')}),el('small',{text:summary.first?'First: '+summary.first+' · Last: '+summary.last:'No tastings recorded yet'})),el('div',{class:'actions'},button('Edit food',()=>foodEditor(f)),...(f.id.startsWith('custom:')?[button('Delete food',()=>{if(confirm('Delete this food and all '+rows.length+' of its tastings?')&&mutate([{...f,kind:'food',deleted:true},...rows.map(t=>({...t,notes:'',deleted:true}))])){close();say('Food removed.')}},'danger')]:[])),label('Record a tasting on','tasteDate'),date,label('Notes (optional)','tasteNotes'),notes,el('div',{class:'actions'},button('Add tasting',()=>{if(checkDate(date.value)&&log(f,date.value,notes.value.trim()))foodHistory(id)},'primary')),el('h3',{text:'History · '+rows.length}),...rows.map(t=>row(t,()=>foodHistory(id))),...(!rows.length?[el('p',{text:'No tastings yet.'})]:[]))}
-function globalHistory(){const ts=tastes();dialog('Tasting history',el('p',{text:ts.length+' tasting'+(ts.length===1?'':'s')+' · newest first'}),...ts.map(t=>row(t,globalHistory,true)),...(!ts.length?[el('p',{text:'Your tastings will appear here.'})]:[]))}
-function editTaste(t,back){const date=dateInput('editDate',t.date),notes=notesInput('editNotes',t.notes),food=el('select',{id:'editFood'},...foods().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>el('option',{value:f.id,text:f.name})));food.value=t.foodId;
+ dialog(f.icon+' '+f.name,...(allergenInfo(f).length?[el('div',{class:'allergen-detail'},...allergenBadges(f),el('p',{text:'Labels are based on the catalogue item or your notes. Check actual ingredients; tasting does not establish tolerance.'}))]:[]),el('div',{class:'tasting-summary'},el('strong',{text:summary.count+' recorded tasting'+(summary.count===1?'':'s')}),el('small',{text:summary.first?'First: '+summary.first+' · Last: '+summary.last:'No tastings recorded yet'})),el('div',{class:'actions'},button('Edit food',()=>foodEditor(f)),...(f.id.startsWith('custom:')?[button('Delete food',()=>{if(confirm('Delete this food and all '+rows.length+' of its tastings?')&&transact(s=>removeTastings(s,rows.map(t=>t.id),catalogue,[{...f,kind:'food',deleted:true}]))){close();say('Food removed.')}},'danger')]:[])),label('Record a tasting on','tasteDate'),date,label('Notes (optional)','tasteNotes'),notes,el('div',{class:'actions'},button('Add tasting',()=>{if(checkDate(date.value)&&log(f,date.value,notes.value.trim()))foodHistory(id)},'primary')),el('h3',{text:'History · '+rows.length}),...rows.map(t=>row(t,()=>foodHistory(id))),...(!rows.length?[el('p',{text:'No tastings yet.'})]:[]))}
+function globalHistory(){
+ const ts=tastes(),ms=allMeals(data),linked=new Set(ms.flatMap(m=>m.tasteIds));
+ const entries=[...ms,...ts.filter(t=>!linked.has(t.id))].sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??'').localeCompare(a.createdAt??'')||a.id.localeCompare(b.id));
+ dialog('Tasting history',el('p',{text:ts.length+' food tasting'+(ts.length===1?'':'s')+' · '+ms.length+' logged meal'+(ms.length===1?'':'s')}),
+ el('div',{class:'actions'},button('Group existing tastings',groupEditor)),el('p',{class:'meal-subtitle',text:'Ungrouped tastings are not automatically counted as meals.'}),
+ ...entries.map(r=>r.kind==='meal'?el('div',{class:'history history-meal'},el('button',{type:'button',on:()=>mealDetails(r.id,globalHistory)},el('strong',{text:'🍽️ '+(r.name||'Meal')}),el('small',{text:r.date+' · '+r.tasteIds.length+' ingredient'+(r.tasteIds.length===1?'':'s')}),el('small',{text:mealTastes(data,r).map(t=>lookup(t.foodId)?.name??'Unknown food').join(', ')}))):row(r,globalHistory,true)),
+ ...(!entries.length?[el('p',{text:'Your tastings will appear here.'})]:[]));
+}
+function mealAllergens(ingredients){
+ const tags=new Map(),rank={check:0,catalogue:1,recorded:2};
+ for(const f of ingredients)for(const a of allergenInfo(f))if(!tags.has(a.key)||rank[a.type]>rank[tags.get(a.key).type])tags.set(a.key,a);
+ return [...tags.values()].map(a=>el('span',{class:'allergen-badge '+(a.type==='check'?'conditional':''),text:(a.type==='check'?'Check ingredients: ':a.type==='recorded'?'Recorded allergen: ':'EU allergen: ')+a.label}));
+}
+function mealDetails(id,back=globalHistory){
+ const m=allMeals(data).find(x=>x.id===id);if(!m){back();return}
+ const ts=mealTastes(data,m);
+ dialog('🍽️ '+(m.name||'Meal'),el('p',{text:m.date+' · '+ts.length+' ingredient'+(ts.length===1?'':'s')+' · 1 logged meal'}),
+ el('div',{class:'meal-summary'},...mealAllergens(ts.map(t=>lookup(t.foodId)))),el('p',{class:'meal-subtitle',text:'Ingredient labels are reminders, not proof of tolerance or safety.'}),
+ ...(m.notes?[el('p',{class:'meal-note',text:m.notes})]:[]),
+ ...ts.map(t=>{const f=lookup(t.foodId);return el('div',{class:'meal-ingredient'},el('strong',{text:(f?.icon??'🍽️')+' '+(f?.name??'Unknown food')}),...(t.notes?[el('p',{class:'meal-note',text:t.notes})]:[]))}),
+ el('div',{class:'actions'},button('Back',back),button('Edit meal',()=>mealEditor(m,back),'primary')),
+ el('div',{class:'actions'},button('Ungroup meal',()=>{if(confirm('Ungroup this meal? All ingredient tastings and their notes will stay. Shared meal name and notes will be removed.')&&transact(s=>removeMeal(s,id,catalogue,true))){back();say('Meal ungrouped.')} }),
+ button('Delete meal',()=>{if(confirm('Delete this meal AND its '+ts.length+' ingredient tastings?')&&transact(s=>removeMeal(s,id,catalogue))){back();say('Meal removed.')}},'danger')));
+}
+function mealEditor(meal=null,back=()=>close()){
+ const previous=meal?mealTastes(data,meal):[],selected=new Map(previous.map(t=>[t.foodId,{foodId:t.foodId,tasteId:t.id,notes:t.notes}])),removed=new Map();
+ const name=el('input',{id:'mealName',maxlength:'100',placeholder:'e.g. Lunch'});name.value=meal?.name??'';
+ const date=dateInput('mealDate',meal?.date??localDate()),notes=notesInput('mealNotes',meal?.notes??'');
+ const searchBox=el('input',{id:'ingredientSearch',type:'search',placeholder:'Find an ingredient…','data-transient':''}),picker=el('div',{class:'meal-picker'}),chosen=el('div',{class:'meal-selected'}),summary=el('div',{class:'meal-summary'}),counter=el('p',{class:'meal-subtitle','aria-live':'polite'}),marker=el('input',{type:'hidden'});
+ const available=foods().sort((a,b)=>a.name.localeCompare(b.name));
+ function refreshPicker(){
+  const q=searchBox.value.trim().toLowerCase(),matches=available.filter(f=>!selected.has(f.id)&&f.name.toLowerCase().includes(q));
+  picker.replaceChildren(...matches.slice(0,30).map(f=>{const b=button(f.icon+' '+f.name,()=>{selected.set(f.id,removed.get(f.id)??{foodId:f.id,notes:''});removed.delete(f.id);searchBox.value='';refresh();searchBox.focus()});b.setAttribute('aria-label','Add ingredient: '+f.name);return b}),...(!matches.length?[el('p',{text:'No matching ingredients.'})]:[]));
+ }
+ function refresh(){
+  marker.value=JSON.stringify([...selected.keys()]);
+  chosen.replaceChildren(...[...selected.values()].map((t,i)=>{
+   const f=available.find(x=>x.id===t.foodId),noteId='ingredientNote'+i,n=notesInput(noteId,t.notes);n.rows=1;n.addEventListener('input',()=>{t.notes=n.value;});
+   const remove=button('Remove',()=>{removed.set(t.foodId,t);selected.delete(t.foodId);refresh()});remove.setAttribute('aria-label','Remove ingredient: '+f.name);
+   return el('div',{class:'meal-ingredient'},el('div',{class:'ingredient-head'},el('strong',{text:f.icon+' '+f.name}),remove),label(f.name+' notes (optional)',noteId),n);
+  }));
+  counter.textContent=selected.size+' ingredient'+(selected.size===1?'':'s')+' · '+(selected.size?'1 meal':'0 meals');
+  summary.replaceChildren(...mealAllergens([...selected.keys()].map(id=>available.find(f=>f.id===id))));
+  refreshPicker();
+ }
+ searchBox.addEventListener('input',refreshPicker);refresh();
+ dialog(meal?'Edit meal':'Log a meal',label('Meal name (optional)','mealName'),name,label('Date','mealDate'),date,
+ label('Find ingredients','ingredientSearch'),searchBox,picker,counter,marker,chosen,summary,
+ label('Shared meal notes (optional)','mealNotes'),notes,el('div',{class:'actions'},
+ button('Cancel',()=>{if(allowDiscard())meal?mealDetails(meal.id,back):back()}),
+ button(meal?'Save meal':'Log meal',()=>{
+  if(!checkDate(date.value))return;if(!selected.size)return say('Select at least one ingredient.');
+  if(meal&&previous.some(t=>!selected.has(t.foodId))&&!confirm('Remove the deselected ingredient tastings from this meal and their food histories?'))return;
+  const first=[...selected.keys()].some(id=>!tastes(id).length);
+  if(transact(s=>saveMeal(s,{id:meal?.id,date:date.value,name:name.value.trim(),notes:notes.value.trim(),ingredients:[...selected.values()].map(t=>({...t,notes:t.notes.trim()}))},catalogue))){
+   if(meal)mealDetails(meal.id,back);else{close();if(first)fireworks()}say(meal?'Meal updated ✓':'Meal recorded ✓');
+  }
+ },'primary')));
+}
+function groupEditor(){
+ const ungrouped=tastes().filter(t=>!mealForTaste(data,t.id)),days=[...new Set(ungrouped.map(t=>t.date))];
+ if(!days.length){say('No ungrouped tastings yet.');return}
+ const date=el('select',{id:'groupDate'},...days.map(d=>el('option',{value:d,text:d}))),name=el('input',{id:'groupName',maxlength:'100'}),notes=notesInput('groupNotes'),list=el('div',{class:'group-list'});
+ let selections=[];
+ function refresh(){
+  selections=ungrouped.filter(t=>t.date===date.value).map((t,i)=>{
+   const f=lookup(t.foodId),box=el('input',{type:'checkbox',id:'groupTaste'+i,value:t.id}),span=el('span',{text:(f?.icon??'')+' '+(f?.name??'Unknown food')+(t.notes?' · '+t.notes:'')});
+   box.addEventListener('change',()=>{if(box.checked)for(const other of selections)if(other.t.foodId===t.foodId&&other.t.id!==t.id)other.box.checked=false});
+   return {t,box,view:el('label',{class:'group-choice'},box,span)};
+  });list.replaceChildren(...selections.map(x=>x.view));
+ }
+ date.addEventListener('change',refresh);refresh();
+ dialog('Group existing tastings',el('p',{text:'Choose tastings that actually belonged to the same meal. No dates or ingredients are guessed.'}),label('Date','groupDate'),date,list,label('Meal name (optional)','groupName'),name,label('Shared meal notes (optional)','groupNotes'),notes,el('div',{class:'actions'},button('Cancel',()=>{if(allowDiscard())globalHistory()}),button('Group meal',()=>{if(transact(s=>groupTastings(s,selections.filter(x=>x.box.checked).map(x=>x.t.id),{date:date.value,name:name.value.trim(),notes:notes.value.trim()},catalogue))){globalHistory();say('Meal grouped ✓')}},'primary')));
+}
+function editTaste(t,back){const linked=mealForTaste(data,t.id);if(linked){mealEditor(linked,back);return}const date=dateInput('editDate',t.date),notes=notesInput('editNotes',t.notes),food=el('select',{id:'editFood'},...foods().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>el('option',{value:f.id,text:f.name})));food.value=t.foodId;
  dialog('Edit tasting',label('Food','editFood'),food,label('Date','editDate'),date,label('Notes (optional)','editNotes'),notes,el('div',{class:'actions'},button('Cancel',()=>{if(allowDiscard())back()}),button('Save',()=>{if(checkDate(date.value)&&mutate([{...t,foodId:food.value,date:date.value,notes:notes.value.trim()}])){back();say('Changes saved ✓')}},'primary')))}
 function foodEditor(f){const name=el('input',{id:'foodName',maxlength:'100',placeholder:'e.g. Mămăligă'});name.value=f?.name??'';const categories=[...new Set([...groups.map(g=>g[0]),...foods().map(x=>x.category)])];const cat=el('select',{id:'foodCategory'},...categories.map(c=>el('option',{value:c,text:c})));cat.value=f?.category??'Other';
  const automatic=el('option',{value:''});
@@ -68,11 +146,12 @@ function exportJSON(){read();if(blocked){say('Data cannot be read. Export raw st
 function rawExport(){try{const raw=localStorage.getItem(KEY);if(raw===null)return say('No saved data found.');download('curious-crumb-recovery-'+localDate()+'.json',raw)}catch{say('Storage cannot be accessed.')}}
 async function importFile(file){try{if(file.size>25000000)throw Error('Backup is too large.');const incoming=validate(JSON.parse(await file.text()),catalogue);read();if(blocked)throw Error('Existing storage is unreadable. Export raw data before attempting recovery.');const result=merge(data,incoming,catalogue);if(!confirm('Add '+result.added+' missing records? '+result.identical+' identical and '+result.conflicts+' conflicting records will remain unchanged.'))return;if(commit(result.data)){settings();say('Imported '+result.added+' records.')}}catch(e){say(e.message||'Unable to import. Existing records unchanged.')}}
 function settings(){const file=el('input',{type:'file',accept:'.json,application/json',id:'backupFile'});file.disabled=blocked;file.addEventListener('change',()=>file.files[0]&&importFile(file.files[0]));
- dialog('Settings & backup',el('p',{text:'Your data stays in this browser. Clearing site data, losing the device or changing the site address can lose access to your record. Keep a private JSON backup.'}),el('div',{class:'actions'},button(blocked?'Export raw storage':'Export JSON',blocked?rawExport:exportJSON,'primary')),label('Restore / merge JSON backup','backupFile'),file,el('p',{text:'Restore adds missing records; it never replaces existing IDs, including deleted records. Use an empty browser to restore an exact backup.'}),el('h3',{text:'Add to home screen'}),el('p',{text:'Android: open your browser menu and choose Install app or Add to home screen. iPhone: use Safari’s Share menu → Add to Home Screen. Back up first; browser and installed-app storage may differ.'}),el('p',{text:'The Curious Crumb v0.1.4 · Local only'}))}
+ dialog('Settings & backup',el('p',{text:'Your data stays in this browser. Clearing site data, losing the device or changing the site address can lose access to your record. Keep a private JSON backup.'}),el('div',{class:'actions'},button(blocked?'Export raw storage':'Export JSON',blocked?rawExport:exportJSON,'primary')),label('Restore / merge JSON backup','backupFile'),file,el('p',{text:'Restore adds missing records; it never replaces existing IDs, including deleted records. Use an empty browser to restore an exact backup.'}),el('h3',{text:'Add to home screen'}),el('p',{text:'Android: open your browser menu and choose Install app or Add to home screen. iPhone: use Safari’s Share menu → Add to Home Screen. Back up first; browser and installed-app storage may differ.'}),el('p',{text:'The Curious Crumb v0.1.5 · Local only'}))}
 function updateTabs(){document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter===filter)))}
 $('#search').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();render()});$('#category').addEventListener('change',e=>{category=e.target.value;render()});
 $('#allergenKind').append(...Object.entries(ALLERGENS).map(([value,text])=>el('option',{value,text})));$('#allergenKind').addEventListener('change',e=>{allergenKind=e.target.value;render()});
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;updateTabs();render()}));
+$('#sort').addEventListener('change',e=>{sortMode=e.target.value;render()});$('#logMeal').addEventListener('click',()=>mealEditor());
 $('#settings').addEventListener('click',settings);$('#newFood').addEventListener('click',()=>foodEditor());$('#history').addEventListener('click',globalHistory);
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){read();render();if($('#modal').open){close();say('Record updated in another tab.')}}});
 read();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>status('Saved on this device · Offline install unavailable'));

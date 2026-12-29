@@ -18,7 +18,7 @@ test('all old built-in tasting records and same-name custom foods survive the ex
  const custom={id:'custom:12345678-1234-4234-8234-123456789abc',kind:'food',name:'Celeriac',category:'Vegetables',emoji:'🥕',allergens:['celery'],deleted:false};
  const records=[custom,...oldIds.map((foodId,i)=>({kind:'taste',id:'12345678-1234-4234-8234-'+String(i).padStart(12,'0'),foodId,date:'2026-12-20',notes:i===1?'Synthetic test note':'',deleted:i===2})),{kind:'taste',id:'12345678-1234-4234-8234-123456789abd',foodId:custom.id,date:'2026-12-21',notes:'Custom tasting',deleted:false}];
  const previous=update(blank(),records,oldCatalogue,'2026-12-22T00:00:00.000Z');
- assert.equal(KEY,'curious-crumb:local:v1');assert.equal(VERSION,1);
+ assert.equal(KEY,'curious-crumb:local:v1');assert.equal(VERSION,2);
  const restored=validate(JSON.parse(JSON.stringify(exportData(previous))),catalogue);
  assert.deepEqual(restored,previous);assert.deepEqual(merge(blank(),restored,catalogue).data,previous);
  const celeriac=visibleFoods(restored,catalogue).filter(f=>f.name==='Celeriac');assert.equal(celeriac.length,2);
