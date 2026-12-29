@@ -1,0 +1,32 @@
+# Changelog
+
+User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
+
+## v0.1.2 — 2026-12-29
+
+- Reviewed emoji mapping for all 181 catalogue foods, prioritizing exact Unicode symbols and conservative visual/food-family fallbacks.
+- Added offline automatic icon suggestions for known names, selected category and common aliases (including some Dutch/Romanian names).
+- Food icon picker for built-in/custom foods; override or reset to Automatic. Optional validated `emoji` property round-trips through JSON backups. Icons remain decorative, never determine allergen labels.
+- Existing storage key and version unchanged; older records require no migration. Service worker cache updated.
+- Verification: [17 model/static tests and browser suite passed](https://github.com/cri5u/curious-crumb/actions/runs/52451478804); [Pages deployment succeeded](https://github.com/cri5u/curious-crumb/actions/runs/52451586535). Browser checks cover old data, icon suggestion/override/reset, backup restore, allergen labels, offline use and narrow layouts. Rendering of newer emoji varies by device.
+- Release commit: [5a8ff3c](https://github.com/cri5u/curious-crumb/commit/5a8ff3c0bf96e93f40adad8e791939d84a23791d).
+
+## v0.1.1 — 2026-12-28
+
+- Added local food-level allergen reminders based on the EU list of 14 declarable categories; known ingredients vs variable prepared-food “Check ingredients” prompts, individual group filter, and manually editable labels (including custom foods).
+- First and last recorded tasting dates and count in food details. Labels describe records, not confirmed tolerance or exhaustive ingredient/safety checks.
+- Added optional validated `allergens` field, compatible with prior v1 records and JSON exports; older app releases do not preserve new optional metadata. Existing IDs and storage key unchanged.
+- Verification: [14 model/static tests and browser suite passed](https://github.com/cri5u/curious-crumb/actions/runs/52368780386); [Pages deployment succeeded](https://github.com/cri5u/curious-crumb/actions/runs/52368911432).
+- Release commit: [096ebb1](https://github.com/cri5u/curious-crumb/commit/096ebb1651f09b78f22c278f808db02d45fbb123).
+
+## v0.1 — 2026-12-28
+
+- Initial single-user, mobile-first local tasting diary on free GitHub Pages: 181 generic food entries, search and filters, one-tap Tried/Tried again, celebration for first tasting, and custom foods.
+- Food name/category edits, editable food/date/optional notes on tasting records, history and confirmed deletion; stable food and tasting IDs plus deletion tombstones.
+- Private browser localStorage, versioned JSON export and validated merge/restore (existing IDs and tombstones win), storage error handling, offline app shell, manifest/home-screen install support. No authentication, sync, analytics, backend or private records in GitHub.
+- CI runner pinned to Ubuntu 24.04 to support Playwright. [10 model/static tests and full browser suite passed](https://github.com/cri5u/curious-crumb/actions/runs/52278580983). Initial site was verified live. Real-device install and backup behavior should still be checked.
+- Release commit: [d4dfb0f](https://github.com/cri5u/curious-crumb/commit/d4dfb0ff5bf6c0ed09d3fc5afbdbc4933c698afa); [CI compatibility fix](https://github.com/cri5u/curious-crumb/commit/7933225a0950d0db83b3004e148a671ca4e1c9dd).
+
+## Documentation-only — 2026-12-29
+
+Created a persistent roadmap, changelog and issue backlog. No app/runtime or storage-schema change; current app version remains v0.1.2.

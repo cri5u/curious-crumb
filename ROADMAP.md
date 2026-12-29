@@ -1,0 +1,52 @@
+# The Curious Crumb — roadmap
+
+**Status snapshot: 2026-12-29.** Current deployed release: [v0.1.2](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
+
+## Operating decisions
+
+- Keep the existing simple **Tried / Tried again** workflow (no explored-versus-ate distinction), quick mobile logging, offline access and private JSON backups.
+- Local mode remains free, account-free, and independent for each browser/device. The public link can be shared without sharing records or using an app database. No analytics, paid services or personal records/backups in this repository.
+- Preserve stable food/tasting IDs, versioned storage, dates, notes, tombstones, optional labels and icons across updates. No destructive migration; test legacy backups, offline operation and mobile layouts before releasing.
+- Keep the project isolated from other systems. No Cloudflare setup or public accounts now. The project is parked for normal use until development time is available; **no deadline or new release scope is committed**.
+- Source medical/nutrition/safety material before publication; distinguish recording a taste from ingestion, confirmed tolerance or readiness. Never treat unlocks, unlabelled foods or icons as proof of safety.
+- GitHub Issues is the actionable backlog; this roadmap records direction and decision status; CHANGELOG records what actually shipped. Keep these aligned as work is completed, and avoid duplicate issues.
+
+## Released (complete)
+
+See [CHANGELOG.md](CHANGELOG.md) for precise release contents and verification:
+- v0.1: local tasting diary, 181-food catalogue, quick add/repeat, custom foods, editable dates/notes, history/delete, offline shell, JSON backups/restore, mobile home-screen support, first-tasting confetti.
+- v0.1.1: EU allergen-category reminders, filter/group selector, manual labels, ingredient-check warnings, first/last recorded tastings and counts.
+- v0.1.2: reviewed catalogue emojis, offline name/alias/category suggestions, custom icon selector and backup compatibility.
+
+## Agreed future direction (not started)
+
+Suggested implementation order, subject to owner approval and available time. Individual tickets define scope/acceptance.
+
+| Priority suggestion | Work |
+| --- | --- |
+| First local feature | [#1 Culinary passport, first-food stamps and milestones](https://github.com/cri5u/curious-crumb/issues/1) — build on existing celebration, no fixed thresholds yet |
+| Recipe foundation | [#2 Recipe catalogue and easy custom recipe editor](https://github.com/cri5u/curious-crumb/issues/2) — stable ingredient links, easy population; bulk import is an exploratory subfeature |
+| After recipe foundation | [#3 Recipe discovery, unlocking and ingredient allergen reminders](https://github.com/cri5u/curious-crumb/issues/3) — unlock using recorded tastings; never a safety clearance |
+| Content research gate | [#4 Evidence-based nutrient information and food tags](https://github.com/cri5u/curious-crumb/issues/4) — iron, vitamin C, other useful tags; verify sources/thresholds/units |
+| Content research gate | [#5 Evidence-based age, preparation and food safety guidance](https://github.com/cri5u/curious-crumb/issues/5) — verify preparation/readiness and local guidance before publication |
+| Later design work | [#6 Original illustrated food collection](https://github.com/cri5u/curious-crumb/issues/6) — pilot before full catalogue; retain emoji fallback and optimize assets |
+
+## Exploratory (decisions still needed)
+
+- [#7 Food variety and tasting summaries](https://github.com/cri5u/curious-crumb/issues/7) — determine useful gentle statistics beyond existing per-food counts.
+- [#9 Local data resilience and upgrade ergonomics](https://github.com/cri5u/curious-crumb/issues/9) — consider backup reminder, persistent storage, update/recovery UX and concurrency.
+- Bulk recipe input/import/export format and initial recipe collection (tracked in #2, not a separate duplicate).
+- Exact passport milestone design, reward wording and illustration style (tracked in #1/#6).
+- Nutrient dataset, licensing and age/food-preparation sources (tracked in #4/#5; no unsourced claims).
+
+## Deferred infrastructure
+
+[#8 Optional private cross-device and family synchronisation](https://github.com/cri5u/curious-crumb/issues/8).
+
+Retain free local mode for everyone. Consider a separate invitation-only connected module for a limited private family audience later, with optional cross-device syncing. Public registration is not planned. A Cloudflare D1/backend is only a candidate, and retaining the GitHub Pages frontend/current address is preferred if feasible. No new cloud resources or account system until explicitly approved after security/privacy, resource, backup and migration review. The free quota is shared with other workloads, so capacity is a release gate rather than a promise.
+
+## Release workflow
+
+Before starting: select an issue, confirm scope and preserve current storage. Work on a test branch, run model/static and browser checks, verify old data/backup compatibility and no unintended network transfers; promote only passing candidates. Verify deployment and record changes in CHANGELOG, close completed issues. Real-device checks remain valuable because installed-app storage and emoji rendering vary by device.
+
+This roadmap consolidates recorded product decisions and clearly marks suggested order and exploratory engineering ideas; it is not an exhaustive transcript or a committed schedule.
