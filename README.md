@@ -1,4 +1,4 @@
-# The Curious Crumb v0.1.1
+# The Curious Crumb v0.1.2
 
 Single-user, mobile-first tasting diary. The 181 generic food names and icons are a catalogue, not recommendations. No actual personal food records are included.
 
@@ -8,6 +8,9 @@ Single-user, mobile-first tasting diary. The 181 generic food names and icons ar
 - **History** shows all tastings. Edit the food, date or notes; delete individual tastings. Deleting a custom food also deletes its tastings, after confirmation. Built-in foods can be renamed, not removed.
 - Settings → Export JSON saves a private backup. Restore validates the entire file before writing. It adds missing IDs only; existing IDs, including deletion tombstones, are never overwritten. Restore an exact snapshot in a fresh browser profile/storage.
 - On Android use the browser's Install app/Add to Home screen menu; on iOS use Safari Share → Add to Home Screen. First load needs connectivity. After the service worker installs, the app shell and data work offline.
+
+## Food icons (v0.1.2)
+The catalogue uses exact or visually related Unicode food emoji when available, otherwise neutral food-family icons. Custom foods suggest a symbol from known names and common aliases or their chosen category. Select Food icon in the editor to override or reset to Automatic. Emoji are decorative only; allergen labels are independent. Rendering varies with the device's emoji font. Optional food-level `emoji` is a validated selection preserved in JSON backups; old records need no migration.
 
 ## Allergen reminders (v0.1.1)
 - Catalogue labels are based on the EU list of 14 declarable allergen categories: https://food.ec.europa.eu/food-safety/campaign-2026/allergies_en. Prepared foods may vary; “Check ingredients” is a prompt, not a confirmed ingredient list. No label means neither allergen-free nor safe.

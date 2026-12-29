@@ -1,4 +1,5 @@
 import {validAllergens} from './allergens.js';
+import {validEmoji,foodIcon} from './catalogue.js';
 export const FORMAT='curious-crumb', VERSION=1, KEY='curious-crumb:local:v1';
 export const blank=()=>({format:FORMAT,version:VERSION,records:[]});
 export function localDate(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -16,6 +17,7 @@ export function validate(data,catalogue){
   if(r.kind==='food'){
    if(!(foodIds.has(r.id)||(r.id.startsWith('custom:')&&uuid.test(r.id.slice(7))))||!str(r.name,100)||!r.name.trim()||r.name!==r.name.trim()||!str(r.category,50)||!r.category.trim()||(r.deleted&&catalogue.some(f=>f.id===r.id)))throw Error('Invalid food record.');
    foodIds.add(r.id);item={id:r.id,kind:r.kind,name:r.name,category:r.category,deleted:r.deleted};
+   if(r.emoji!==undefined){if(!validEmoji(r.emoji))throw Error('Invalid food emoji.');item.emoji=r.emoji}
    if(r.allergens!==undefined){if(!validAllergens(r.allergens))throw Error('Invalid allergen labels.');item.allergens=[...r.allergens]}
   }else if(r.kind==='taste'){
    if(!uuid.test(r.id)||typeof r.foodId!=='string'||!validDate(r.date)||!str(r.notes??'',2000))throw Error('Invalid tasting record.');
@@ -44,7 +46,7 @@ export function merge(data,incoming,catalogue){
 }
 export function visibleFoods(data,catalogue){
  const map=new Map(catalogue.map(f=>[f.id,{...f}]));
- for(const r of data.records.filter(r=>r.kind==='food'))if(r.deleted)map.delete(r.id);else map.set(r.id,{...map.get(r.id),...r,icon:map.get(r.id)?.icon??'🍽️'});
+ for(const r of data.records.filter(r=>r.kind==='food'))if(r.deleted)map.delete(r.id);else map.set(r.id,{...map.get(r.id),...r,icon:foodIcon(r,map.get(r.id))});
  return [...map.values()];
 }
 export function allTastes(data){return data.records.filter(r=>r.kind==='taste'&&!r.deleted).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??'').localeCompare(a.createdAt??'')||a.id.localeCompare(b.id))}

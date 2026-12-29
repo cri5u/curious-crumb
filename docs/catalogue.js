@@ -11,5 +11,41 @@ export const groups=[
 ['Herbs, spices & oils','🌿','Basil|Cardamom|Chives|Cinnamon|Coriander|Cumin|Dill|Garlic|Ginger|Mint|Nutmeg|Olive oil|Oregano|Paprika|Parsley|Rosemary|Sage|Tarragon|Thyme|Turmeric|Vanilla'],
 ['Other','🍽️','Coconut|Tahini|Tempeh']
 ];
-const emoji={Apple:'🍎',Avocado:'🥑',Banana:'🍌',Mango:'🥭',Pear:'🍐',Peach:'🍑',Grape:'🍇',Strawberry:'🍓',Blueberry:'🫐',Watermelon:'🍉',Orange:'🍊',Kiwi:'🥝',Pineapple:'🍍',Cherry:'🍒',Broccoli:'🥦',Carrot:'🥕',Potato:'🥔',Tomato:'🍅',Cucumber:'🥒',Corn:'🌽',Egg:'🥚',Peanut:'🥜',Bread:'🍞',Rice:'🍚',Salmon:'🐟','Sweet potato':'🍠',Coconut:'🥥'};
-export const catalogue=groups.flatMap(([category,icon,names])=>names.split('|').map(name=>({id:'food:'+name.toLowerCase().replace(/ +/g,'-'),name,category,icon:emoji[name]||icon})));
+// Prefer exact symbols, then visually close or neutral food-family symbols.
+// A decorative icon never determines allergen labels.
+const byName=new Map();
+const assign=(icon,names)=>{for(const name of names.split('|'))byName.set(name,icon)};
+assign('🍎','Apple');assign('🍑','Apricot|Nectarine|Peach');assign('🥑','Avocado');assign('🍌','Banana');
+assign('🫐','Blackberry|Blueberry');assign('🍒','Cherry');assign('🍊','Clementine|Grapefruit|Mandarin|Orange');
+assign('🍇','Grape');assign('🥝','Kiwi');assign('🍋','Lemon');assign('🍋‍🟩','Lime');assign('🥭','Mango');
+assign('🍈','Melon');assign('🍐','Pear');assign('🍍','Pineapple');assign('🍓','Strawberry');assign('🍉','Watermelon');
+assign('🧺','Cranberry|Date|Dragon fruit|Fig|Guava|Lychee|Papaya|Passion fruit|Persimmon|Plum|Pomegranate|Prune|Raspberry|Redcurrant');
+assign('🌱','Artichoke|Asparagus|Beetroot|Fennel|Kohlrabi|Okra|Parsnip|Radish|Rutabaga|Turnip');
+assign('🍆','Aubergine');assign('🫑','Bell pepper');assign('🥬','Bok choy|Brussels sprouts|Cabbage|Celery|Chard|Kale|Leek|Lettuce|Red cabbage|Rocket|Spinach');
+assign('🥦','Broccoli');assign('🌱','Cauliflower');assign('🎃','Butternut squash|Pumpkin');assign('🥕','Carrot');assign('🥒','Courgette|Cucumber');
+assign('🫛','Green bean|Green pea|Edamame');assign('🍄‍🟫','Mushroom');assign('🧅','Onion');assign('🥔','Potato');assign('🍠','Sweet potato');assign('🍅','Tomato');
+assign('🌾','Amaranth|Barley|Buckwheat|Bulgur|Millet|Quinoa|Rye|Spelt|Wheat');assign('🍞','Bread');assign('🌽','Corn');
+assign('🥣','Couscous|Oats|Polenta|Semolina');assign('🍝','Pasta');assign('🍚','Rice');
+assign('🫘','Black bean|Butter bean|Cannellini bean|Chickpea|Green lentil|Kidney bean|Lupin|Mung bean|Red lentil|Soybean|Split pea|White bean');
+assign('🍽️','Tofu|Tempeh');assign('🥩','Beef|Goat|Lamb|Pork|Rabbit');assign('🍗','Chicken|Duck|Turkey');
+assign('🐟','Anchovy|Cod|Haddock|Herring|Mackerel|Plaice|Salmon|Sardine|Sea bass|Sole|Trout|Tuna');
+assign('🦀','Crab');assign('🦐','Shrimp');assign('🐚','Mussel');
+assign('🧈','Butter');assign('🧀','Cheddar|Cottage cheese|Feta|Goat cheese|Gouda|Mozzarella|Quark|Ricotta');
+assign('🥛','Cow milk|Kefir');assign('🥚','Egg');assign('🥣','Greek yoghurt|Plain yoghurt');
+assign('🌰','Almond|Brazil nut|Cashew|Hazelnut|Macadamia|Pecan|Pine nut|Pistachio|Walnut');assign('🥜','Peanut');
+assign('🌱','Chia seed|Flaxseed|Pumpkin seed|Sesame|Sunflower seed');
+assign('🌿','Basil|Chives|Coriander|Dill|Mint|Oregano|Parsley|Rosemary|Sage|Tarragon|Thyme');
+assign('🫙','Cardamom|Cinnamon|Cumin|Nutmeg|Paprika|Turmeric|Vanilla|Tahini');assign('🧄','Garlic');assign('🫚','Ginger');assign('🫒','Olive oil');
+assign('🥥','Coconut');
+export const catalogue=groups.flatMap(([category,icon,names])=>names.split('|').map(name=>({id:'food:'+name.toLowerCase().replace(/ +/g,'-'),name,category,icon:byName.get(name)??icon})));
+const normalize=name=>String(name??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
+const suggestions=new Map(catalogue.map(f=>[normalize(f.name),f.icon]));
+for(const [name,icon] of Object.entries({'zucchini':'🥒','eggplant':'🍆','capsicum':'🫑','bell peppers':'🫑','yogurt':'🥣','yoghurt':'🥣','milk':'🥛','mamăligă':'🥣','mamaliga':'🥣','polenta':'🥣','pancake':'🥞','pancakes':'🥞','clătită':'🥞','clatite':'🥞','pasta sauce':'🫙','soup':'🥣','hummus':'🫘','porridge':'🥣','oatmeal':'🥣','peanut butter':'🥜','almond butter':'🌰','apple sauce':'🍎','applesauce':'🍎','appel':'🍎','banaan':'🍌','aardappel':'🥔','wortel':'🥕','komkommer':'🥒','kaas':'🧀','ei':'🥚','melk':'🥛','aardbei':'🍓','măr':'🍎','cartof':'🥔','morcov':'🥕','ou':'🥚','lapte':'🥛','brânză':'🧀'}))suggestions.set(normalize(name),icon);
+const fallback={'Fruit':'🧺','Vegetables':'🌱','Grains & starches':'🌾','Legumes':'🫘','Meat & poultry':'🥩','Fish & seafood':'🐟','Eggs & dairy':'🥛','Nuts & seeds':'🌱','Herbs, spices & oils':'🌿','Other':'🍽️'};
+export const EMOJI_OPTIONS=Object.freeze({
+ '🍎':'Apple','🍏':'Green apple','🍐':'Pear','🍊':'Citrus','🍋':'Lemon','🍋‍🟩':'Lime','🍌':'Banana','🍉':'Watermelon','🍇':'Grapes','🍓':'Strawberry','🫐':'Berries','🍒':'Cherries','🍑':'Stone fruit','🥭':'Mango','🍍':'Pineapple','🥝':'Kiwi','🍈':'Melon','🥑':'Avocado','🥥':'Coconut','🧺':'Produce basket',
+ '🥕':'Carrot','🥔':'Potato','🍠':'Sweet potato','🍅':'Tomato','🥦':'Broccoli','🥬':'Leafy greens','🥒':'Cucumber','🍆':'Aubergine','🫑':'Bell pepper','🌶️':'Chilli','🎃':'Squash / pumpkin','🧅':'Onion','🧄':'Garlic','🫚':'Ginger','🍄‍🟫':'Mushroom','🌱':'Plant / seeds','🌿':'Herbs','🫒':'Olive','🌽':'Corn','🫛':'Peas / pods','🫘':'Beans','🌾':'Grains','🍞':'Bread','🍚':'Rice','🍝':'Pasta','🥣':'Bowl','🥞':'Pancakes','🥩':'Meat','🍗':'Poultry','🐟':'Fish','🦀':'Crab','🦐':'Shrimp','🐚':'Shellfish','🥚':'Egg','🥛':'Milk','🧈':'Butter','🧀':'Cheese','🌰':'Nuts','🥜':'Peanuts','🫙':'Jar / spices','🍽️':'Food / dish'
+});
+export const validEmoji=value=>typeof value==='string'&&Object.hasOwn(EMOJI_OPTIONS,value);
+export function suggestIcon(name,category){return suggestions.get(normalize(name))??(Object.hasOwn(fallback,category)?fallback[category]:'🍽️')}
+export function foodIcon(food,original){return food.emoji??original?.icon??suggestIcon(food.name,food.category)}
