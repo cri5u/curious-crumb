@@ -2,6 +2,13 @@
 
 User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
 
+## v0.1.4 — 2026-12-29
+
+- Added 75 foods (256 total), independently curated for everyday Dutch supermarkets and accessible international aisles/shops. Expanded legumes, vegetables, grains, seafood, dairy, seeds, nut butters and pantry ingredients. Availability varies by shop and season; the catalogue is not a feeding recommendation.
+- Reviewed EU allergen categories against [Regulation (EU) 1169/2011, Annex II](https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng). Explicit mappings include celeriac, mustard, nut butters, sesame oil and new seafood; variable products have targeted ingredient-check reminders, including sulphites in selected dried fruits.
+- Assigned appropriate emoji or neutral food-family symbols. All 181 earlier built-in IDs, storage key, schema, user overrides and tasting/deletion records remain intact. Existing custom foods with the same name as a new entry stay separate and editable.
+- Bumped the offline shell cache; no new infrastructure, personal-data transfers or nutritional filters. Nutrient tags/filters remain tracked in [#4](https://github.com/cri5u/curious-crumb/issues/4).
+
 ## v0.1.3 — 2026-12-29
 
 - Tap outside a popup or use Escape or Close to dismiss; unsaved form edits prompt before discarding. Existing save navigation retained.

@@ -1,6 +1,6 @@
 # The Curious Crumb — roadmap
 
-**Status snapshot: 2026-12-29.** Current deployed release: [v0.1.2](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
+**Status snapshot: 2026-12-29.** Current release: [v0.1.4](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
 
 ## Operating decisions
 
@@ -17,6 +17,8 @@ See [CHANGELOG.md](CHANGELOG.md) for precise release contents and verification:
 - v0.1: local tasting diary, 181-food catalogue, quick add/repeat, custom foods, editable dates/notes, history/delete, offline shell, JSON backups/restore, mobile home-screen support, first-tasting confetti.
 - v0.1.1: EU allergen-category reminders, filter/group selector, manual labels, ingredient-check warnings, first/last recorded tastings and counts.
 - v0.1.2: reviewed catalogue emojis, offline name/alias/category suggestions, custom icon selector and backup compatibility.
+- v0.1.3: outside-tap/Escape dismissal with unsaved-edit protection and custom emoji input.
+- v0.1.4: expanded to 256 practical foods (75 additions), reviewed EU allergen mappings and icons; existing records and IDs retained. Nutrient filters remain a separate future release (#4).
 
 ## Agreed future direction (not started)
 
@@ -27,7 +29,7 @@ Suggested implementation order, subject to owner approval and available time. In
 | First local feature | [#1 Culinary passport, first-food stamps and milestones](https://github.com/cri5u/curious-crumb/issues/1) — build on existing celebration, no fixed thresholds yet |
 | Recipe foundation | [#2 Recipe catalogue and easy custom recipe editor](https://github.com/cri5u/curious-crumb/issues/2) — stable ingredient links, easy population; bulk import is an exploratory subfeature |
 | After recipe foundation | [#3 Recipe discovery, unlocking and ingredient allergen reminders](https://github.com/cri5u/curious-crumb/issues/3) — unlock using recorded tastings; never a safety clearance |
-| Content research gate | [#4 Evidence-based nutrient information and food tags](https://github.com/cri5u/curious-crumb/issues/4) — iron, vitamin C, other useful tags; verify sources/thresholds/units |
+| Content research gate | [#4 Evidence-based nutrient information and food tags](https://github.com/cri5u/curious-crumb/issues/4) — iron, vitamin C, other useful tags and filters; separate release after the v0.1.4 catalogue expansion; verify sources/thresholds/units |
 | Content research gate | [#5 Evidence-based age, preparation and food safety guidance](https://github.com/cri5u/curious-crumb/issues/5) — verify preparation/readiness and local guidance before publication |
 | Later design work | [#6 Original illustrated food collection](https://github.com/cri5u/curious-crumb/issues/6) — pilot before full catalogue; retain emoji fallback and optimize assets |
 

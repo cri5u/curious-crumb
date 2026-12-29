@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {catalogue,validEmoji,suggestIcon,foodIcon} from '../docs/catalogue.js';
+import {catalogue,EMOJI_OPTIONS,validEmoji,suggestIcon,foodIcon} from '../docs/catalogue.js';
 import {allergenInfo} from '../docs/allergens.js';
 import {blank,update,validate,visibleFoods,exportData,merge,KEY} from '../docs/model.js';
 const get=name=>catalogue.find(f=>f.name===name);
-test('all 181 catalogue icons use the curated picker; clear direct matches and conservative family fallbacks',()=>{
- assert.equal(catalogue.length,181);assert(catalogue.every(f=>validEmoji(f.icon)));
+test('all 256 catalogue icons use the curated picker; clear direct matches and conservative family fallbacks',()=>{
+ assert.equal(catalogue.length,256);assert(catalogue.every(f=>validEmoji(f.icon)&&Object.hasOwn(EMOJI_OPTIONS,f.icon)));
  for(const [name,icon] of Object.entries({Aubergine:'🍆','Bell pepper':'🫑',Lime:'🍋‍🟩',Garlic:'🧄',Ginger:'🫚',Crab:'🦀',Shrimp:'🦐',Butter:'🧈',Cheddar:'🧀','Cow milk':'🥛',Peanut:'🥜',Almond:'🌰',Amaranth:'🌾',Cauliflower:'🌱',Pasta:'🍝'}))assert.equal(get(name).icon,icon,name);
- assert(!catalogue.some(f=>f.name!=='Peanut'&&f.icon==='🥜'));
+ assert(!catalogue.some(f=>!['Peanut','Peanut butter'].includes(f.name)&&f.icon==='🥜'));
 });
 test('offline exact-name aliases and category fallbacks do not guess arbitrary ingredients',()=>{
  assert.equal(suggestIcon('  MĂMĂLIGĂ  ','Other'),'🥣');assert.equal(suggestIcon('aubergine','Other'),'🍆');

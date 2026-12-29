@@ -13,8 +13,13 @@ try{
  const ctx=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,acceptDownloads:true});const p=await ctx.newPage();
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('blob:'))external.push(r.url())});
  let keepEditing=false;p.on('dialog',d=>keepEditing?d.dismiss():d.accept());await p.goto(url);
+ await p.getByText('256 foods',{exact:true}).waitFor();
+ await p.getByLabel('Search foods').fill('celeriac');await p.getByText('EU allergen: Celery',{exact:true}).waitFor();
+ await p.getByLabel('Search foods').fill('hummus');await p.getByText('Check ingredients: Sesame',{exact:true}).waitFor();
+ await p.getByLabel('Search foods').fill('dried apricot');await p.getByText('Check ingredients: Sulphites',{exact:true}).waitFor();
+ await p.getByLabel('Search foods').fill('');
  await p.getByRole('button',{name:'Allergens',exact:true}).click();
- await p.getByLabel('Allergen group').selectOption('eggs');await p.getByLabel('Mark as tried: Egg').waitFor();
+ await p.getByLabel('Allergen group').selectOption('eggs');await p.getByLabel('Mark as tried: Egg',{exact:true}).waitFor();
  assert.equal(await p.getByLabel('Mark as tried: Banana').count(),0);
  await p.getByText('Check ingredients: Eggs',{exact:true}).waitFor();await p.getByRole('button',{name:'All foods',exact:true}).click();
  await p.getByLabel('Search foods').fill('banana');await p.getByLabel('Mark as tried: Banana').click();await p.getByText('Tried 1 time',{exact:true}).waitFor();await p.reload();await p.getByLabel('Search foods').fill('banana');await p.getByText('Tried 1 time',{exact:true}).waitFor();
@@ -36,8 +41,13 @@ try{
  assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await q.getByLabel('Settings and backup').click();await q.getByLabel('Restore / merge JSON backup').setInputFiles({name:'broken.json',mimeType:'application/json',buffer:Buffer.from('{}')});await q.getByText('Unsupported or invalid Curious Crumb data.').waitFor();await q.getByLabel('Close dialog').click();await q.getByText('Tried 2 times',{exact:true}).waitFor();
  // Simulate data from the previous release, without any allergen property.
- const old=await browser.newContext();await old.addInitScript(()=>{if(!localStorage.getItem('curious-crumb:local:v1'))localStorage.setItem('curious-crumb:local:v1',JSON.stringify({format:'curious-crumb',version:1,records:[{id:'12345678-1234-4234-8234-123456789abc',kind:'taste',foodId:'food:egg',date:'2026-12-20',notes:'Legacy note',deleted:false}]}))});
+ const old=await browser.newContext();await old.addInitScript(()=>{if(!localStorage.getItem('curious-crumb:local:v1'))localStorage.setItem('curious-crumb:local:v1',JSON.stringify({format:'curious-crumb',version:1,records:[{id:'12345678-1234-4234-8234-123456789abc',kind:'taste',foodId:'food:egg',date:'2026-12-20',notes:'Legacy note',deleted:false},{id:'custom:12345678-1234-4234-8234-123456789abc',kind:'food',name:'Celeriac',category:'Vegetables',emoji:'🥕',deleted:false},{id:'12345678-1234-4234-8234-123456789abd',kind:'taste',foodId:'custom:12345678-1234-4234-8234-123456789abc',date:'2026-12-20',notes:'Old custom',deleted:false}]}))});
  const legacy=await old.newPage();await legacy.goto(url);await legacy.getByLabel('Search foods').fill('egg');await legacy.getByLabel('Tried again: Egg').waitFor();await legacy.getByRole('button',{name:/Egg Tried 1 time EU allergen: Eggs/}).click();await legacy.getByText('Legacy note',{exact:true}).waitFor();await legacy.getByText('First: 2026-12-20 · Last: 2026-12-20',{exact:true}).waitFor();
+ await legacy.getByLabel('Close dialog').click();await legacy.getByLabel('Search foods').fill('celeriac');
+ assert.equal(await legacy.locator('.food').count(),2);
+ await legacy.getByRole('button',{name:/Celeriac Tried 1 time/}).click();await legacy.getByText('Old custom',{exact:true}).waitFor();
+ await legacy.getByRole('button',{name:'Edit food',exact:true}).click();await legacy.getByLabel('Food icon').selectOption('🍅');await legacy.getByRole('button',{name:'Save',exact:true}).click();
+ await legacy.getByRole('heading',{name:'🍅 Celeriac'}).waitFor();await legacy.getByText('Old custom',{exact:true}).waitFor();
  await old.close();
  await p.getByLabel('Search foods').fill('');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await p.screenshot({path:'/tmp/crumb-v01-mobile.png'});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS: subpath hosting, quick logging, reload, date/notes/name edits, custom food, history, backup merge and clean restore, deletion, offline reload and logging, malformed restore, 320/360px layout, allergen filters/labels, allergen backup restoration, legacy storage, emoji suggestion/override/reset and backup, tasting summaries, no page errors or external requests.');
 }finally{await browser?.close();server.close()}
