@@ -24,3 +24,5 @@ test('optional icon survives backup without changing legacy IDs, records or alle
  food=visibleFoods(update(restored,[f],catalogue),catalogue).find(x=>x.id===f.id);assert.equal(food.icon,'🍽️');
  for(const bad of ['','not emoji','<img>',null,{},'constructor'])assert.throws(()=>validate({...blank(),records:[{...f,emoji:bad}]},catalogue));
 });
+
+test('custom emoji accepts compound symbols but rejects plain text and multiple icons',()=>{for(const good of ['🧑‍🍳','🇳🇱','1️⃣','🍪'])assert(validEmoji(good));for(const bad of ['a','🍪🍪','🍪text','<b>','1','\u200d'])assert(!validEmoji(bad));});

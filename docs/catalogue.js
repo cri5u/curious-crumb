@@ -46,12 +46,8 @@ export const EMOJI_OPTIONS=Object.freeze({
  '🍎':'Apple','🍏':'Green apple','🍐':'Pear','🍊':'Citrus','🍋':'Lemon','🍋‍🟩':'Lime','🍌':'Banana','🍉':'Watermelon','🍇':'Grapes','🍓':'Strawberry','🫐':'Berries','🍒':'Cherries','🍑':'Stone fruit','🥭':'Mango','🍍':'Pineapple','🥝':'Kiwi','🍈':'Melon','🥑':'Avocado','🥥':'Coconut','🧺':'Produce basket',
  '🥕':'Carrot','🥔':'Potato','🍠':'Sweet potato','🍅':'Tomato','🥦':'Broccoli','🥬':'Leafy greens','🥒':'Cucumber','🍆':'Aubergine','🫑':'Bell pepper','🌶️':'Chilli','🎃':'Squash / pumpkin','🧅':'Onion','🧄':'Garlic','🫚':'Ginger','🍄‍🟫':'Mushroom','🌱':'Plant / seeds','🌿':'Herbs','🫒':'Olive','🌽':'Corn','🫛':'Peas / pods','🫘':'Beans','🌾':'Grains','🍞':'Bread','🍚':'Rice','🍝':'Pasta','🥣':'Bowl','🥞':'Pancakes','🥩':'Meat','🍗':'Poultry','🐟':'Fish','🦀':'Crab','🦐':'Shrimp','🐚':'Shellfish','🥚':'Egg','🥛':'Milk','🧈':'Butter','🧀':'Cheese','🌰':'Nuts','🥜':'Peanuts','🫙':'Jar / spices','🍽️':'Food / dish'
 });
-// One emoji cluster, including flags, keycaps and joined emoji. Reject plain text and markup.
-const emojiPart=String.raw`\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?`;
-const emojiPattern=new RegExp('^(?:'+emojiPart+'(?:\\u200D'+emojiPart+')*|\\p{Regional_Indicator}{2}|[0-9#*]\\uFE0F?\\u20E3)
-export function suggestIcon(name,category){return suggestions.get(normalize(name))??(Object.hasOwn(fallback,category)?fallback[category]:'🍽️')}
-export function foodIcon(food,original){return food.emoji??original?.icon??suggestIcon(food.name,food.category)}
-,'u');
+// One emoji cluster, including flags, keycaps and joined emoji.
+const emojiPattern=/^(?:\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*|\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3)$/u;
 export const validEmoji=value=>typeof value==='string'&&value.length<=64&&(Object.hasOwn(EMOJI_OPTIONS,value)||emojiPattern.test(value));
 export function suggestIcon(name,category){return suggestions.get(normalize(name))??(Object.hasOwn(fallback,category)?fallback[category]:'🍽️')}
 export function foodIcon(food,original){return food.emoji??original?.icon??suggestIcon(food.name,food.category)}
