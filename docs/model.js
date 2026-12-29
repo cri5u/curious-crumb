@@ -68,6 +68,12 @@ export function allTastes(data){return data.records.filter(r=>r.kind==='taste'&&
 
 // Meals link existing tasting IDs. A tasting remains the sole source of per-food counts.
 export function allMeals(data){return data.records.filter(r=>r.kind==='meal'&&!r.deleted).sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??'').localeCompare(a.createdAt??'')||a.id.localeCompare(b.id))}
+// Each explicit meal is one occasion; each ungrouped active tasting is one occasion.
+// Never infer membership from equal dates, foods or timestamps.
+export function adventureCount(data){
+ const meals=allMeals(data),linked=new Set(meals.flatMap(m=>m.tasteIds));
+ return meals.length+allTastes(data).filter(t=>!linked.has(t.id)).length;
+}
 export function mealForTaste(data,id){return allMeals(data).find(m=>m.tasteIds.includes(id))}
 export function mealTastes(data,meal){const map=new Map(allTastes(data).map(t=>[t.id,t]));return meal.tasteIds.map(id=>map.get(id)).filter(Boolean)}
 export function saveMeal(data,details,catalogue,newId=()=>crypto.randomUUID()){

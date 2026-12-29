@@ -1,6 +1,6 @@
 # The Curious Crumb — roadmap
 
-**Status snapshot: 2026-12-29.** Current release: [v0.1.5](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
+**Status snapshot: 2026-12-29.** Current release: [v0.1.6](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
 
 ## Operating decisions
 
@@ -21,6 +21,7 @@ See [CHANGELOG.md](CHANGELOG.md) for precise release contents and verification:
 - v0.1.4: expanded to 256 practical foods (75 additions), reviewed EU allergen mappings and icons; existing records and IDs retained. Nutrient filters remain a separate future release (#4).
 
 - v0.1.5: explicit multi-ingredient meals, shared/individual notes, grouping existing tastings, edit/delete/ungroup, allergen reminders and catalogue sorting. Separate counts for unique foods, tastings and logged meals; historical adventures are not inferred.
+- v0.1.6: two dashboard counters: unique foods and adventures. Each explicit meal or standalone tasting counts once; dates never imply grouping. Ingredient-level data preserved.
 
 ## Agreed future direction (not started)
 
@@ -28,7 +29,7 @@ Suggested implementation order, subject to owner approval and available time. In
 
 | Priority suggestion | Work |
 | --- | --- |
-| First local feature | [#1 Culinary passport, first-food stamps and milestones](https://github.com/cri5u/curious-crumb/issues/1) — build on existing celebration and explicit meal tracking; do not treat every tasting as a separate adventure; no fixed thresholds yet |
+| First local feature | [#1 Culinary passport, first-food stamps and milestones](https://github.com/cri5u/curious-crumb/issues/1) — build on existing celebration and adventure counting; detailed food statistics and Curious Crumb Wrapped as below; no fixed thresholds yet |
 | Recipe foundation | [#2 Recipe catalogue and easy custom recipe editor](https://github.com/cri5u/curious-crumb/issues/2) — stable ingredient links, easy population; log an eaten recipe as a meal with all actually tasted ingredients selected (allow deselection), keeping ingredient histories and allergen reminders; bulk import is exploratory |
 | After recipe foundation | [#3 Recipe discovery, unlocking and ingredient allergen reminders](https://github.com/cri5u/curious-crumb/issues/3) — unlock using recorded tastings; never a safety clearance |
 | Content research gate | [#4 Evidence-based nutrient information and food tags](https://github.com/cri5u/curious-crumb/issues/4) — iron, vitamin C, other useful tags and filters; separate release after the v0.1.4 catalogue expansion; verify sources/thresholds/units |
@@ -37,11 +38,19 @@ Suggested implementation order, subject to owner approval and available time. In
 
 ## Exploratory (decisions still needed)
 
-- [#7 Food variety and tasting summaries](https://github.com/cri5u/curious-crumb/issues/7) — determine useful gentle statistics beyond existing per-food counts, explicit meal counts and catalogue frequency/recency sorting.
+- [#7 Food variety and tasting summaries](https://github.com/cri5u/curious-crumb/issues/7) — detailed statistics in the Culinary Passport, not a separate dashboard. See scope below.
 - [#9 Local data resilience and upgrade ergonomics](https://github.com/cri5u/curious-crumb/issues/9) — consider backup reminder, persistent storage, update/recovery UX and concurrency.
 - Bulk recipe input/import/export format and initial recipe collection (tracked in #2, not a separate duplicate).
 - Exact passport milestone design, reward wording and illustration style (tracked in #1/#6).
 - Nutrient dataset, licensing and age/food-preparation sources (tracked in #4/#5; no unsourced claims).
+
+## Culinary Passport statistics and Curious Crumb Wrapped (future)
+
+Track in [#1](https://github.com/cri5u/curious-crumb/issues/1) and [#7](https://github.com/cri5u/curious-crumb/issues/7), not as separate duplicate features. Keep the main dashboard limited to foods discovered and adventures.
+
+- Passport: diversity across food groups, unique discoveries, total ingredient exposures, most/least frequently tried foods, longest since last tried, monthly discoveries, milestones and achievements.
+- Curious Crumb Wrapped: playful monthly/yearly recaps of recorded adventures, discoveries and food variety, including most-revisited foods. Exact visual design, time ranges, thresholds, export/sharing and wording are undecided. Any future sharing must be opt-in and protect private records.
+- Derive all statistics locally from existing active tasting records and explicit meal membership; never infer meals from date or imply tolerance, safety or adequacy. No gamified pressure to consume particular quantities or meet nutrition targets.
 
 ## Deferred infrastructure
 

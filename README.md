@@ -1,4 +1,4 @@
-# The Curious Crumb v0.1.5
+# The Curious Crumb v0.1.6
 
 Single-user, mobile-first tasting diary. The 256 generic food names and icons are a catalogue, not recommendations. No actual personal food records are included.
 
@@ -6,6 +6,7 @@ Single-user, mobile-first tasting diary. The 256 generic food names and icons ar
 Prioritises everyday Dutch groceries and accessible international ingredients; stock varies by shop and season. Existing custom foods are not automatically merged with new built-in foods, even if the names match. Check actual ingredients and age-appropriate preparation independently; the catalogue is not a list of foods recommended for babies. Nutrient filters are deferred.
 
 ## Use
+- Dashboard shows only **Foods discovered** (unique foods with active tasting records) and **Food adventures** (one per explicitly logged meal or ungrouped tasting). Separate occasions on the same day remain separate; no automatic date grouping. Ingredient-level exposure counts remain available in individual histories and are retained for future Passport statistics.
 - Search, filter or sort foods alphabetically, by frequency, or by most/least recent recorded tasting. Untried foods appear last for recency sorts. Tap **Mark as tried** or **Tried again** for a one-tap tasting dated today.
 - Tap a food name to see its history, add a past tasting with optional notes, or edit the food name/category.
 - **Log a meal** records one tasting per selected food and one meal, with optional meal name, shared notes and per-food notes. Quick single-food logs remain available; they are not automatically counted as meals.

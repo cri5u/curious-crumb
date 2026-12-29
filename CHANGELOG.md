@@ -2,6 +2,12 @@
 
 User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
 
+## v0.1.6 — 2026-12-29
+
+- Simplified dashboard to Foods discovered and Food adventures. Each active grouped meal or standalone tasting counts as one adventure; separate occasions on the same day are never automatically merged. Deleted records do not count.
+- Ingredient exposure totals are no longer a main-dashboard counter, but all tasting data, per-food histories, allergen reminders, sorting and backup/restore remain intact. No schema or storage-key change.
+- Updated the future Culinary Passport roadmap to cover detailed statistics and Curious Crumb Wrapped recaps. No new infrastructure or external services.
+
 ## v0.1.5 — 2026-12-29
 
 - Added meal logging with searchable multi-ingredient selection, optional meal name, date, shared and individual notes, allergen-category reminders, and separate totals for unique foods, food tastings and explicitly logged meals.

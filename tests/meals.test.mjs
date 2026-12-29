@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalogue} from '../docs/catalogue.js';
-import {KEY,VERSION,blank,validate,update,merge,exportData,allTastes,allMeals,mealForTaste,mealTastes,saveMeal,groupTastings,removeMeal,removeTastings,tastingStats,sortFoods} from '../docs/model.js';
+import {KEY,VERSION,blank,validate,update,merge,exportData,allTastes,allMeals,adventureCount,mealForTaste,mealTastes,saveMeal,groupTastings,removeMeal,removeTastings,tastingStats,sortFoods} from '../docs/model.js';
 const date='2026-12-24',later='2026-12-25';
 const id=n=>'12345678-1234-4234-8234-'+String(n).padStart(12,'0');
 const seq=(n=100)=>()=>id(n++);
@@ -64,4 +64,29 @@ test('sorting by frequency and dates uses tasting records only, ties alphabetica
  assert.deepEqual(order('most'),['Banana','Carrot','Egg','Apple']);
  assert.deepEqual(order('recent'),['Banana','Egg','Carrot','Apple']);
  assert.deepEqual(order('oldest'),['Carrot','Banana','Egg','Apple']);
+});
+
+test('adventure count treats separate same-day meals and standalone tastings independently, without changing records',()=>{
+ const old=update(blank(),[taste(1,'egg'),taste(2,'egg'),taste(3,'carrot'),{...taste(4,'banana'),deleted:true}],catalogue);
+ assert.equal(adventureCount(blank()),0);assert.equal(adventureCount(old),3);
+ const grouped=groupTastings(old,[id(1),id(3)],{date,name:'Breakfast'},catalogue,seq());
+ assert.equal(adventureCount(grouped),2);assert.equal(allTastes(grouped).length,3);
+ const lunch=saveMeal(grouped,mealDetails,catalogue,seq(200));
+ const snack=saveMeal(lunch,{...mealDetails,name:'Snack',ingredients:[{foodId:'food:banana'}]},catalogue,seq(300));
+ assert.equal(adventureCount(snack),4);assert.equal(allMeals(snack).length,3);assert.equal(allTastes(snack).length,6);
+ const snapshot=JSON.stringify(snack);assert.equal(adventureCount(snack),4);assert.equal(JSON.stringify(snack),snapshot);
+ const restored=merge(blank(),validate(JSON.parse(JSON.stringify(exportData(snack))),catalogue),catalogue).data;
+ assert.equal(adventureCount(restored),4);assert.deepEqual(restored,snack);
+ const breakfast=allMeals(restored).find(m=>m.name==='Breakfast'),ungrouped=removeMeal(restored,breakfast.id,catalogue,true);
+ assert.equal(adventureCount(ungrouped),5);assert.equal(allTastes(ungrouped).length,6);
+ const deleted=removeMeal(ungrouped,allMeals(ungrouped).find(m=>m.name==='Snack').id,catalogue);
+ assert.equal(adventureCount(deleted),4);assert.equal(allTastes(deleted).length,5);
+ assert.equal(adventureCount(merge(deleted,restored,catalogue).data),4);
+});
+test('editing or removing an ingredient leaves the adventure count unchanged until the final ingredient is deleted',()=>{
+ const s=create(),[m]=allMeals(s);assert.equal(adventureCount(s),1);
+ const partial=removeTastings(s,[m.tasteIds[0]],catalogue);assert.equal(adventureCount(partial),1);
+ assert.equal(adventureCount(removeTastings(partial,[m.tasteIds[1]],catalogue)),0);
+ const edited=saveMeal(s,{id:m.id,date:later,name:'Edited',ingredients:mealTastes(s,m).map(t=>({foodId:t.foodId,tasteId:t.id,notes:t.notes}))},catalogue,seq(200));
+ assert.equal(adventureCount(edited),1);
 });
