@@ -10,7 +10,7 @@ test('legacy standalone and stored meals expose consistent adventure views witho
  const old=base();const copy=JSON.stringify(old);
  const a=allAdventures(old);assert.equal(a.length,2);assert.equal(adventureCount(old),2);assert.equal(a[0].kind,'standalone');assert.deepEqual(a[0].tasteIds,[id(1)]);assert.equal(adventureForTaste(old,id(2)).id,id(2));assert.equal(JSON.stringify(old),copy);
  const next=saveMeal(old,{date,name:'Custom lunch',ingredients:[{foodId:'food:egg'},{foodId:'food:carrot'}]},catalogue,seq());assert.equal(allAdventures(next).length,3);assert.equal(allTastes(next).length,4);assert.equal(allAdventures(next).find(a=>a.kind==='meal').name,'Custom lunch');
- assert.equal(adventureCount(next),3);assert.equal(VERSION,2);assert.equal(KEY,'curious-crumb:local:v1');
+ assert.equal(adventureCount(next),3);assert.equal(VERSION,3);assert.equal(KEY,'curious-crumb:local:v1');
 });
 test('simple single edits keep the original taste ID, notes, date and count, no meal record required',()=>{
  const old=base(),t=old.records[0];const result=saveAdventure(old,{id:t.id,date:later,name:'',notes:'',ingredients:[{...ingredient(t),notes:'Edited'}]},catalogue,seq());

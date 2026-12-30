@@ -1,10 +1,10 @@
 # The Curious Crumb — roadmap
 
-**Status snapshot: 2026-12-29.** Current release: [v0.1.7](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
+**Status snapshot: 2026-12-30.** Current release: [v0.1.8](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
 
 ## Operating decisions
 
-- Keep the existing simple **Tried / Tried again** workflow (no explored-versus-ate distinction), quick mobile logging, offline access and private JSON backups.
+- Keep the existing simple **Tried / Tried again** workflow (quick logs remain tasting records; optional Companion confirmations are separate), quick mobile logging, offline access and private JSON backups.
 - Local mode remains free, account-free, and independent for each browser/device. The public link can be shared without sharing records or using an app database. No analytics, paid services or personal records/backups in this repository.
 - Preserve stable food/tasting IDs, versioned storage, dates, notes, tombstones, optional labels and icons across updates. No destructive migration; test legacy backups, offline operation and mobile layouts before releasing.
 - Keep the project isolated from other systems. No Cloudflare setup or public accounts now. The project is parked for normal use until development time is available; **no deadline or new release scope is committed**.
@@ -23,6 +23,8 @@ See [CHANGELOG.md](CHANGELOG.md) for precise release contents and verification:
 - v0.1.5: explicit multi-ingredient meals, shared/individual notes, grouping existing tastings, edit/delete/ungroup, allergen reminders and catalogue sorting. Separate counts for unique foods, tastings and logged meals; historical adventures are not inferred.
 - v0.1.6: two dashboard counters: unique foods and adventures. Each explicit meal or standalone tasting counts once; dates never imply grouping. Ingredient-level data preserved.
 - v0.1.7: unified adventure history, editing and deletion; automatic ingredient-based names, optional custom names, consistent single/multi-ingredient experience while retaining quick logging. Existing storage schema and explicit groupings preserved.
+
+- v0.1.8: Allergen Companion, verified peanut/egg introduction reference, explicit intake confirmations, optional quantities and maintenance reminders, individualized nuts and reaction safeguards. Versioned backups; source audit in [ALLERGEN-GUIDANCE.md](ALLERGEN-GUIDANCE.md).
 
 ## Agreed future direction (not started)
 
@@ -54,6 +56,8 @@ Track in [#1](https://github.com/cri5u/curious-crumb/issues/1) and [#7](https://
 - Derive all statistics locally from existing active tasting records and explicit meal membership; never infer meals from date or imply tolerance, safety or adequacy. No gamified pressure to consume particular quantities or meet nutrition targets.
 
 ## Deferred infrastructure
+
+- Optional push delivery for the Allergen Companion: separate consent, permission, delivery reliability and privacy review; local pure reminder feed already exists. No push service or backend now.
 
 [#8 Optional private cross-device and family synchronisation](https://github.com/cri5u/curious-crumb/issues/8).
 

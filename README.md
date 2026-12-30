@@ -1,4 +1,4 @@
-# The Curious Crumb v0.1.7
+# The Curious Crumb v0.1.8
 
 Single-user, mobile-first tasting diary. The 256 generic food names and icons are a catalogue, not recommendations. No actual personal food records are included.
 
@@ -34,11 +34,16 @@ The catalogue uses exact or visually related Unicode food emoji when available, 
 There is no authentication, server, sync, analytics, third-party runtime dependency, or Cloudflare configuration. The public website serves code and generic catalogue only; actual logs are stored in the user's browser localStorage under `curious-crumb:local:v1`. No app API or upload exists. The service worker caches only the static shell within its own path. Bump the service worker cache version on every update.
 Local storage is not encrypted by the app. Anyone with access to the browser profile can access the record, and same-origin sites can technically access localStorage; GitHub Pages projects under the same username share an origin. Only use trusted code on that origin. The application is independent of Schoolbag (separate repository, namespaced key, scoped service worker); no Schoolbag resources are used. Clearing site data, private browsing, reinstalling or changing the site origin can lose access to records. Keep private backups outside GitHub. Use a single active tab; concurrent writes across tabs are not supported. The app displays storage failures instead of silently resetting the record.
 
+## Allergen Companion
+
+Open the Companion from the dashboard or an individual adventure ingredient. Opt in to tracking, explicitly confirm actual intake, optionally record amounts, and pause on a suspected reaction. Standard quick logs never imply ingestion or tolerance. See [official sources, limitations, and safety audit](ALLERGEN-GUIDANCE.md). In-app check-ins only; no push or medical diagnosis. A paused plan suppresses reminders and takes priority over an active conflicting imported plan.
+
 ## Versioned migration contract
-The version-2 JSON envelope has `format: "curious-crumb"`, `version: 2`, `records: []`, plus `exportedAt` on exports. Version-1 backups and browser records are accepted and upgraded without guessing meal membership; the storage key stays unchanged. Older app versions cannot read v2, so use v0.1.5 or later for restoring new backups. The upgrade writes v2 on the next save; exporting also produces v2.
+The version-3 JSON envelope has `format: "curious-crumb"`, `version: 3`, `records: []`, plus `exportedAt` on exports. Version-1 and version-2 backups and browser records are accepted and upgraded without guessing meal membership; the storage key stays unchanged. Older app versions cannot read v3, so use v0.1.8 or later for restoring new backups. The upgrade writes v3 on the next save; exporting also produces v3.
 - Food records: stable catalogue `food:...` ID overrides or `custom:<UUID>`, kind `food`, name, category, deleted, createdAt, updatedAt.
 - Taste records: UUID, kind `taste`, foodId, date (local YYYY-MM-DD), notes (optional text), deleted, createdAt, updatedAt.
 - Meal records: UUID, kind `meal`, name, shared notes, date, linked `tasteIds`, deleted, timestamps. One active tasting can belong to at most one meal, with one tasting per food and matching dates. Meal membership does not duplicate records. A meal must retain at least one active ingredient; removal of the final ingredient tombstones the meal. Conflicting merges that would violate these relationships are rejected without modifying existing data.
+- Allergen plans: stable `allergen-plan:<target>` ID, target, phase, start date, optional check-in interval. Allergen intake confirmations: stable `allergen-intake:<target>:<tasteId>` ID, linked ingredient, recorded date, actual amount text (may be blank), explicit introduction step if applicable. Changing the ingredient date or deleting it tombstones the confirmation. No counts are affected.
 - Timestamp values are ISO UTC; historical date stays a local calendar date. Existing prototype JSON exports without notes or timestamp fields can be imported. The old prototype's raw Cloudflare sync queue is not an export and is not read automatically.
 - Deletion is a tombstone; do not recycle IDs. Deleted tastings retain their ID, date and food reference for anti-resurrection protection, but the app clears their notes. Earlier exported backup files are not changed. Preserve timestamps, IDs, notes, deleted records, and catalogue IDs in future migrations. A future D1 importer should load food records before tastings using stable IDs and transactional validation, compare records and tombstones with the original export, and only then switch to an explicitly authorised remote service. No Cloudflare setup is present or needed now.
 

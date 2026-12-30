@@ -2,6 +2,13 @@
 
 User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
 
+## v0.1.8 — 2026-12-30 — The Allergen Companion
+
+- Optional in-app allergen check-ins, explicit actual-intake confirmations linked to individual ingredient records, optional quantities, and individually tracked tree nuts. Quick logging and the two adventure counters are unchanged.
+- Source-linked Voedingscentrum three-day peanut butter and cooked hen's egg example, weekly maintenance reference, optional spaced check-ins, and reaction pause safeguards. No dosing extrapolation to other foods, automatic tolerance, catch-up dosing or claim that a weekly target was met. See [evidence audit](ALLERGEN-GUIDANCE.md).
+- Schema v3 accepts v1/v2 data with unchanged key and IDs. Confirmation invalidates on ingredient date change or deletion; a conflicting imported reaction pause takes priority for safety. Backup and offline shell include the companion.
+- Push delivery deferred; pure local reminder feed prepared. No new services or external data transfers.
+
 ## v0.1.7 — 2026-12-29
 
 - Unified adventure history, details, editing and deletion for standalone tastings and multi-ingredient meals, including links from individual food histories. One-tap Mark as tried and Tried again remain unchanged. Log an adventure accepts one or more ingredients.

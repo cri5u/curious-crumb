@@ -8,11 +8,11 @@ const seq=(n=100)=>()=>id(n++);
 const taste=(n,foodId,dateOverride=date)=>({id:id(n),kind:'taste',foodId:'food:'+foodId,date:dateOverride,notes:'note '+n,deleted:false});
 const mealDetails={date,name:'Lunch',notes:'Shared note',ingredients:[{foodId:'food:egg',notes:'Egg note'},{foodId:'food:carrot',notes:''}]};
 const create=()=>saveMeal(blank(),mealDetails,catalogue,seq());
-test('v1 records migrate losslessly without guessing meals; v2 uses same key, rejects unsupported versions',()=>{
+test('v1 records migrate losslessly without guessing meals; v3 uses same key, rejects unsupported versions',()=>{
  const legacy={format:'curious-crumb',version:1,records:[taste(1,'egg'),{...taste(2,'carrot'),deleted:true}]};
- const migrated=validate(legacy,catalogue);assert.equal(KEY,'curious-crumb:local:v1');assert.equal(VERSION,2);assert.equal(migrated.version,2);assert.deepEqual(migrated.records,legacy.records);assert.equal(allMeals(migrated).length,0);
+ const migrated=validate(legacy,catalogue);assert.equal(KEY,'curious-crumb:local:v1');assert.equal(VERSION,3);assert.equal(migrated.version,3);assert.deepEqual(migrated.records,legacy.records);assert.equal(allMeals(migrated).length,0);
  assert.deepEqual(merge(blank(),migrated,catalogue).data,migrated);
- assert.throws(()=>validate({...legacy,version:3},catalogue));
+ assert.throws(()=>validate({...legacy,version:4},catalogue));
 });
 test('meal creates one tasting per unique ingredient and one explicit meal, with shared and individual notes',()=>{
  const s=create(),[m]=allMeals(s);assert.equal(allTastes(s).length,2);assert.equal(m.notes,'Shared note');assert.equal(m.name,'Lunch');assert.equal(mealTastes(s,m)[0].notes,'Egg note');assert.equal(mealForTaste(s,m.tasteIds[0]).id,m.id);
