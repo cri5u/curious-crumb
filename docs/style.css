@@ -14,3 +14,16 @@ textarea{font:inherit;border:1px solid #cfc8ba;background:var(--white);color:var
 .companion-guidance summary{cursor:pointer;font-weight:600}
 .reaction-warning{background:#f9e9e3;border-color:#bd6a55}
 .intake-link{display:block;font-size:.82rem;margin-top:.35rem;white-space:normal;text-align:left}
+.companion-section{font-size:.82rem;color:#59694e;margin:1.05rem 0 .25rem;text-transform:uppercase;letter-spacing:.04em}
+.companion-row{display:flex;align-items:center;gap:.45rem;border-bottom:1px solid var(--line);padding:.45rem 0}
+.companion-icon{font-size:1.6rem;flex:none}
+.companion-open{flex:1;min-width:0;background:transparent;border:0;text-align:left;padding:.25rem;display:grid;gap:.15rem;overflow-wrap:anywhere}
+.companion-open small{font-weight:400;line-height:1.3}
+.companion-amount{color:#59694e}
+.companion-log{flex:none;padding:6px 12px}
+.companion-add{margin:.65rem 0;border-top:1px solid var(--line);padding:.6rem 0}
+.companion-add summary{cursor:pointer;font-weight:650;margin-bottom:.5rem}
+.companion-add button{margin:.25rem .25rem .25rem 0}
+.quiet{border:0;background:transparent;text-decoration:underline;font-weight:500;min-height:36px}
+.companion-source{display:block;margin:1rem auto 0;font-size:.8rem;color:#64705d}
+.source-list{padding-left:1.3rem;overflow-wrap:anywhere}

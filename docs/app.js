@@ -1,4 +1,4 @@
-import {TARGETS,SOURCES,planId,intakeId,targetForFood,planFor,confirmedIntakes,introductionProgress,reminder,reminderFeed,plusDays} from './companion.js';
+import {TARGETS,SOURCES,planId,intakeId,targetForFood,planFor,confirmedIntakes,introductionProgress,reminder,reminderFeed,plusDays,newExposureRecords} from './companion.js';
 import {catalogue,groups,EMOJI_OPTIONS,suggestIcon,validEmoji} from './catalogue.js';
 import {ALLERGENS,allergenInfo,tastingSummary} from './allergens.js';
 import {KEY,blank,validate,update,exportData,merge,visibleFoods,allTastes,localDate,validDate,allAdventures,adventureCount,adventureForTaste,adventureName,mealForTaste,mealTastes,saveAdventure,groupTastings,removeAdventure,removeMeal,removeTastings,tastingStats,sortFoods} from './model.js';
@@ -27,7 +27,8 @@ modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
 const foods=()=>visibleFoods(data,catalogue),tastes=id=>allTastes(data).filter(t=>!id||id===t.foodId);
 const lookup=id=>foods().find(f=>f.id===id);
 function fireworks(){const stage=$('#confetti');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;stage.replaceChildren();for(let i=0;i<32;i++){const e=el('i',{class:'confetti-dot'});e.style.setProperty('--x',Math.random()*100+'%');e.style.setProperty('--c',['#789b5b','#d8a44b','#bd6a55','#729c9b'][i%4]);e.style.setProperty('--d',Math.random()*.25+'s');e.style.setProperty('--drift',(Math.random()-.5)*140+'px');stage.append(e)}setTimeout(()=>stage.replaceChildren(),1500)}
-function log(food,date=localDate(),notes=''){const first=tastes(food.id).length===0;if(mutate([{id:crypto.randomUUID(),kind:'taste',foodId:food.id,date,notes,deleted:false}])){if(first)fireworks();say(first?'A new little first! 🎉':'Adventure recorded ✓');return true}return false}
+function withExposures(before,after){const linked=newExposureRecords(before,after,localDate());return linked.length?update(after,linked,catalogue):after}
+function log(food,date=localDate(),notes=''){const first=tastes(food.id).length===0;if(transact(s=>withExposures(s,update(s,[{id:crypto.randomUUID(),kind:'taste',foodId:food.id,date,notes,deleted:false}],catalogue)))){if(first)fireworks();say(first?'A new little first! 🎉':'Adventure recorded ✓');return true}return false}
 function allergenBadges(f){return allergenInfo(f).map(a=>el('span',{class:'allergen-badge '+(a.type==='check'?'conditional':''),text:(a.type==='check'?'Check ingredients: ':a.type==='recorded'?'Recorded allergen: ':'EU allergen: ')+a.label}))}
 function render(){
  const all=foods(),ts=tastes(),stats=tastingStats(ts),counts=new Map([...stats].map(([id,s])=>[id,s.count]));
@@ -69,7 +70,7 @@ function adventureDetails(id,back=globalHistory){
  dialog(iconsFor(ts)+' '+titleFor(m,ts),el('p',{text:m.date+' · '+ts.length+' ingredient'+(ts.length===1?'':'s')}),
  el('div',{class:'meal-summary'},...mealAllergens(ts.map(t=>lookup(t.foodId)))),el('p',{class:'meal-subtitle',text:'Ingredient labels are reminders, not proof of tolerance or safety.'}),
  ...(m.notes?[el('p',{class:'meal-note',text:m.notes})]:[]),
- ...ts.map(t=>{const f=lookup(t.foodId);return el('div',{class:'meal-ingredient'},el('strong',{text:(f?.icon??'🍽️')+' '+(f?.name??'Unknown food')}),...(t.notes?[el('p',{class:'meal-note',text:t.notes})]:[]),...targetForFood(t.foodId).map(k=>{const intake=confirmedIntakes(data,k,localDate()).find(r=>r.tasteId===t.id);return button(intake?'Intake confirmed'+(intake.amount?' · '+intake.amount:''):'Confirm '+TARGETS[k].name+' intake',()=>planFor(data,k)?.phase==='paused'?companionDetail(k):planFor(data,k)?intakeEditor(k,t.id):companionDetail(k),'intake-link')}))}),
+ ...ts.map(t=>{const f=lookup(t.foodId);return el('div',{class:'meal-ingredient'},el('strong',{text:(f?.icon??'🍽️')+' '+(f?.name??'Unknown food')}),...(t.notes?[el('p',{class:'meal-note',text:t.notes})]:[]),...targetForFood(t.foodId).map(k=>{const intake=confirmedIntakes(data,k,localDate()).find(r=>r.tasteId===t.id);return button(intake?'Allergen logged'+(intake.amount?' · '+intake.amount:''):'Allergen tracking: '+TARGETS[k].name,()=>openCompanion(()=>planFor(data,k)?.phase==='paused'?companionDetail(k):planFor(data,k)?intakeEditor(k,t.id):companionDetail(k)),'intake-link')}))}),
  el('div',{class:'actions'},button('Back',back),button('Edit adventure',()=>adventureEditor(m,back),'primary')),
  el('div',{class:'actions'},...(ts.length>1?[button('Split adventure',()=>{if(confirm('Split into separate adventures? All ingredient tastings and their notes will stay. Shared name and notes will be removed.')&&transact(s=>removeMeal(s,id,catalogue,true))){back();say('Adventure split.')}})]:[]),
  button('Delete adventure',()=>{if(confirm('Delete this adventure and its '+ts.length+' ingredient tasting'+(ts.length===1?'':'s')+'?')&&transact(s=>removeAdventure(s,id,catalogue))){back();say('Adventure removed.')}},'danger')));
@@ -106,7 +107,7 @@ function adventureEditor(meal=null,back=()=>close()){
   if(meal&&previous.some(t=>!selected.has(t.foodId))&&!confirm('Remove the deselected ingredient tastings from this adventure and their food histories?'))return;
   const first=[...selected.keys()].some(id=>!tastes(id).length);
   let savedId;
-  if(transact(s=>{const result=saveAdventure(s,{id:meal?.id,date:date.value,name:name.value.trim(),notes:notes.value,ingredients:[...selected.values()]},catalogue);savedId=result.id;return result.data})){
+  if(transact(s=>{const result=saveAdventure(s,{id:meal?.id,date:date.value,name:name.value.trim(),notes:notes.value,ingredients:[...selected.values()]},catalogue);savedId=result.id;return withExposures(s,result.data)})){
    if(meal)adventureDetails(savedId,back);else{close();if(first)fireworks()}say(meal?'Adventure updated ✓':'Adventure recorded ✓');
   }
  },'primary')));
@@ -149,80 +150,94 @@ function renderCompanion(){
  $('#companion').disabled=blocked;
 }
 const sourceLink=(text,key)=>el('a',{href:SOURCES[key],target:'_blank',rel:'noopener noreferrer',text});
-function guidance(){return el('details',{class:'companion-guidance'},el('summary',{text:'Safety & official Dutch guidance'}),el('p',{text:'For infants ready for solids, Dutch guidance recommends introducing peanut and hen’s egg before 8 months, after getting used to first tastes from 4 months. If eczema, known food allergy, a previous reaction or other concerns apply, discuss introduction with your clinician first; higher-risk infants may need supervised introduction. Do not start before 4 months or before readiness. Stay with your baby; never give whole nuts or thick lumps of nut butter. Use age-appropriate textures. Cow’s milk is not a main drink before age one.'}),el('p',{text:'The Voedingscentrum leaflet provides a three-day example and weekly intake until at least age one; its current web page says to continue. Dutch eczema specialist guidance suggests twice-weekly intake and different durations for that risk group. Follow your clinician’s plan, not an app schedule, when it differs.'}),el('p',{text:'No verified universal dose or interval is assigned here to other foods. No symptoms noticed is not a diagnosis of tolerance or a guarantee against future reactions.'}),el('p',{},sourceLink('Voedingscentrum leaflet','leaflet'),' · ',sourceLink('Current advice','vc'),' · ',sourceLink('NVK','nvk'),' · ',sourceLink('Eczema guideline','eczema')),el('p',{text:'If a reaction is suspected, stop that food and contact your clinician. For sudden severe symptoms (such as trouble breathing, tongue/throat swelling, collapse or becoming pale and drowsy), call 112. Follow any prescribed emergency plan.'}),sourceLink('Thuisarts: severe allergic reaction','reaction'))}
+const noticeKey='curious-crumb:companion-welcome:v019';
+function openCompanion(next=companionHome){
+ let seen=false;try{seen=localStorage.getItem(noticeKey)==='yes'}catch{}
+ if(seen){next();return}
+ dialog('A little allergen guidance',el('p',{text:'Use these reminders once baby is ready for solids, never before 4 months. If eczema, known allergy or a previous reaction applies, consult your clinician before introducing foods. Introduce one new allergen per meal; use baby-safe textures.'}),el('p',{text:'Follow your baby’s appetite. Reminders are not proof of tolerance. Stop and seek advice if a reaction is suspected; for severe symptoms call 112.'}),el('p',{},sourceLink('Voedingscentrum','vc'),' · ',sourceLink('ASCIA','asciaParents'),' · ',sourceLink('Reaction guidance','reaction')),button('OK',()=>{try{localStorage.setItem(noticeKey,'yes')}catch{}next()},'primary'));
+}
+const sourceNames={leaflet:'Voedingscentrum: peanut & egg leaflet',vc:'Voedingscentrum: first foods',nvk:'Dutch paediatric society (NVK)',eczema:'Dutch eczema specialist guideline',diak:'Diakonessenhuis: early introduction',canada:'BC Children’s Hospital checklist (PHO, p. 17)',ascia:'ASCIA 2026 clinical guideline',asciaParents:'ASCIA parent guidance',sydney:'Sydney Children’s Hospitals',hse:'HSE Ireland',famp:'FAMP-IT clinician guidance',fampFamily:'FAMP-IT parent guidance',reaction:'Thuisarts: allergic reactions'};
+function guidancePage(){
+ dialog('Guidance & sources',button('Back',companionHome,'quiet'),el('h3',{text:'Getting started safely'}),el('p',{text:'Start when ready for solids, usually around 6 months and not before 4 months. Dutch guidance recommends peanut and hen’s egg before 8 months; eczema or known allergy may require earlier supervised introduction. Discuss risks with a clinician. Introduce one new allergen per meal and supervise feeding. Never give whole nuts, thick nut butter or raw egg; thin pastes, cook foods fully and use textures your baby can manage. Cow’s milk is not a main drink before age one.'}),el('h3',{text:'Reference amounts and reminders'}),el('p',{text:'Peanut and egg use the Dutch three-day example. For other covered foods, the Canadian specialist checklist provides an optional example: day 1 a tiny taste, wait 15 minutes then ¼ tsp if well; day 2 ¼ tsp, wait 15 minutes then 1–2 tsp if well; day 3 an age-appropriate portion. This is not an established minimum dose or a required three-day protocol. Do not force portions, catch up or increase if there is uncertainty, a reaction or interrupted introduction.'}),el('p',{text:'ASCIA 2026 recommends offering common allergens at least weekly after introduction (expert consensus). FAMP-IT serving examples are practical goals, not proven minimums. Choose weekly or every-three-days check-ins; individual nut and species logs are separate. No specific protocol is assigned for celery, mustard, lupin or other foods not covered. Sulphites are label awareness only.'}),el('p',{text:'A recorded tasting is not proof of swallowing, adequate dose or medical tolerance. New directly mapped tastings on an active plan update reminders; older logs are not automatically imported. Quantities are optional and not totalled.'}),el('h3',{text:'Suspected reaction'}),el('p',{text:'Stop the food and seek medical advice. For severe sudden symptoms such as breathing difficulty, tongue/throat swelling, collapse or becoming pale and drowsy, call 112. Follow your prescribed emergency plan. Resume a reaction-paused plan only after professional advice.'}),el('h3',{text:'Sources'}),el('ul',{class:'source-list'},...Object.entries(sourceNames).map(([key,title])=>el('li',{},sourceLink(title,key)))));
+}
+const iconForTarget=k=>lookup(TARGETS[k].introFood??TARGETS[k].foodIds[0])?.icon??'🍽️';
 function feedText(p){
  const r=reminder(data,p,localDate());
- if(p.phase==='paused')return 'Paused — no feeding reminders';
- if(r.state==='gap')return 'Introduction gap — review with your clinician; do not catch up';
- if(r.state==='review')return 'Three steps recorded — review before maintenance';
- if(r.state==='intro')return 'Introduction step '+r.step+' to review';
- if(p.phase==='intro')return 'Next check-in '+r.next+' · step '+r.step;
- return (r.due?'Check-in due':'Next check-in '+r.next)+(r.last?' · last confirmed '+r.last:' · no confirmed intake in this plan');
+ if(p.phase==='paused')return 'Paused · suspected reaction';
+ if(r.state==='gap')return 'Introduction interrupted · review';
+ if(r.state==='review')return 'Introduction logged · maintenance?';
+ if(p.phase==='intro')return 'Day '+r.step+' of 3 · '+(r.due?'Today':r.next);
+ return (r.due?'Check-in due':'Next '+r.next);
+}
+function shortNote(key,p){
+ const t=TARGETS[key];if(!p||p.phase==='paused')return '';
+ const r=reminder(data,p,localDate());
+ if(p.phase==='intro'&&r.state!=='gap'&&r.state!=='review')return (t.source==='leaflet'?'Dutch example: ':'Canadian example: ')+t.steps[r.step-1]+(r.step>1?' · if previous serving went well':'');
+ if(p.phase==='maintenance')return t.weekly?t.weekly+' per week':t.serving??'Regular age-appropriate serving';
+ return '';
 }
 function companionHome(){
- const plans=data.records.filter(r=>r.kind==='allergenPlan'&&!r.deleted),pick=el('select',{id:'companionTarget'},...Object.entries(TARGETS).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([k,t])=>el('option',{value:k,text:t.name})));
- dialog('Allergen companion',el('p',{text:'Optional check-ins. Nothing is counted as eaten or tolerated until you explicitly confirm it.'}),guidance(),...plans.map(p=>el('div',{class:'companion-card'},el('strong',{text:TARGETS[p.target].name}),el('p',{text:feedText(p)}),button('View '+TARGETS[p.target].name,()=>companionDetail(p.target)))),label('Choose an allergen or specific food','companionTarget'),pick,button('Open tracking',()=>companionDetail(pick.value),'primary'));
+ const plans=data.records.filter(r=>r.kind==='allergenPlan'&&!r.deleted),today=localDate();
+ const due=plans.filter(p=>p.phase!=='paused'&&reminder(data,p,today).due),upcoming=plans.filter(p=>p.phase!=='paused'&&!reminder(data,p,today).due).sort((a,b)=>reminder(data,a,today).next.localeCompare(reminder(data,b,today).next)),paused=plans.filter(p=>p.phase==='paused');
+ const rowFor=p=>el('div',{class:'companion-row'},el('span',{class:'companion-icon','aria-hidden':'true',text:iconForTarget(p.target)}),button('',()=>companionDetail(p.target),'companion-open'),...(p.phase!=='paused'&&!['review','gap'].includes(reminder(data,p,today).state)?[button('Log',()=>intakeEditor(p.target),'companion-log')]:[]));
+ function section(title,list){if(!list.length)return [];return [el('h3',{class:'companion-section',text:title}),...list.map(p=>{const row=rowFor(p),b=row.querySelector('.companion-open');b.append(el('strong',{text:TARGETS[p.target].name}),el('small',{text:feedText(p)}),...(shortNote(p.target,p)?[el('small',{class:'companion-amount',text:shortNote(p.target,p)})]:[]));return row})]}
+ const remaining=Object.keys(TARGETS).filter(k=>!planFor(data,k)).sort((a,b)=>TARGETS[a].name.localeCompare(TARGETS[b].name));
+ const pick=el('select',{id:'companionTarget','data-transient':''},...remaining.map(k=>el('option',{value:k,text:iconForTarget(k)+' '+TARGETS[k].name})));
+ dialog('Allergens',...section('Today',due),...section('Coming up',upcoming),...section('Paused',paused),...(remaining.length?[el('details',{class:'companion-add',...(plans.length?{}:{open:''})},el('summary',{text:'Not started · '+remaining.length}),label('Choose a food','companionTarget'),pick,button('Start tracking',()=>planEditor(pick.value),'primary'))]:[]),button('Guidance & sources',guidancePage,'quiet companion-source'));
 }
 function companionDetail(key){
  const target=TARGETS[key],p=planFor(data,key),today=localDate(),intakes=confirmedIntakes(data,key,today),r=p?reminder(data,p,today):null;
- const weekly=intakes.filter(i=>i.date>=plusDays(today,-6));
- dialog(target.name,button('Back to companion',companionHome),guidance(),
- ...(p?.phase==='paused'?[el('div',{class:'reaction-warning'},el('strong',{text:'Reaction safeguard: paused'}),el('p',{text:'Do not offer this food again until your clinician advises it is safe. Seek urgent help for severe symptoms; call 112. Reminders are off.'})),button('Review plan after clinician advice',()=>planEditor(key))]:[
- ...(target.steps?[el('div',{class:'companion-card'},el('strong',{text:'Official Voedingscentrum example'}),el('p',{text:target.form+'.'}),el('p',{text:'Day 1: '+target.steps[0]+' · Day 2: '+target.steps[1]+' · Day 3: '+target.steps[2]}),el('p',{text:'After successful introduction: '+target.weekly+' per week, in one or several feeds. '+target.split}),el('p',{class:'meal-subtitle',text:'Reference amounts, not a requirement to finish. Do not force feeds, double up or increase after a reaction, uncertainty or an interrupted schedule. Follow professional advice.'}))]:[el('p',{text:'Optional food-specific tracking only. No official quantity or three-day dosing schedule is assigned. A different nut, fish or grain is not confirmed by this record.'})]),
- ...(p?[el('div',{class:'companion-card'},el('strong',{text:feedText(p)}),...(p.phase==='intro'?[el('p',{text:introductionProgress(data,p,today).length+' of 3 consecutive steps explicitly recorded. A missed check-in never advances the schedule.'})]:[el('p',{text:'Optional check-in every '+p.interval+' days. The reminder concerns the last recorded symptom-free intake, not whether the weekly amount was achieved.'})]),button('Confirm an intake',()=>intakeEditor(key),'primary'),button(p.phase==='intro'&&r.state==='review'?'Review / start maintenance':'Review reminder settings',()=>planEditor(key)),button('Turn off check-ins',()=>{if(confirm('Turn off reminders for this food? This does not advise stopping regular feeding. Confirmed intake history will stay.')&&transact(s=>{const latest=planFor(s,key);if(!latest||latest.phase==='paused')throw Error('The plan changed. Review it first.');return update(s,[{...latest,deleted:true}],catalogue)}))companionDetail(key)}))]:[button('Start tracking',()=>planEditor(key),'primary')]),
- button('Suspected reaction — pause',()=>{if(confirm('Pause all reminders for '+target.name+'? Stop this food and get medical advice. Call 112 for severe symptoms.')&&transact(s=>update(s,[{id:planId(key),kind:'allergenPlan',target:key,phase:'paused',since:today,interval:p?.interval??7,deleted:false}],catalogue)))companionDetail(key)},'danger')]),
- el('h3',{text:'Confirmed intake history'}),el('p',{text:weekly.length+' recorded in the last 7 calendar days. Amounts are not added or converted; unknown amounts do not establish that a weekly target was met.'}),
- ...intakes.slice().reverse().map(i=>el('div',{class:'history'},el('div',{class:'history-detail'},el('strong',{text:i.date+' · '+(lookup(i.foodId)?.name??i.foodId)}),el('small',{text:(i.amount||'Amount unknown')+(i.step?' · step '+i.step:'')+' · no symptoms noticed'})),...(p?.phase==='paused'?[]:[button('Edit',()=>intakeEditor(key,i.tasteId))]),button('Remove',()=>{if(confirm('Remove this confirmation? The original adventure stays.')&&mutate([{...i,deleted:true}]))companionDetail(key)}))),
- ...(!intakes.length?[el('p',{text:'No explicit confirmations. Earlier quick logs remain unchanged.'})]:[]));
+ if(!p){planEditor(key);return}
+ const pause=()=>{if(confirm('Suspected reaction? Stop this food and seek medical advice. Call 112 for severe symptoms.')&&transact(s=>update(s,[{id:planId(key),kind:'allergenPlan',target:key,phase:'paused',since:today,interval:p.interval,deleted:false}],catalogue)))companionDetail(key)};
+ const off=()=>{if(transact(s=>{const latest=planFor(s,key);if(!latest||latest.phase==='paused')throw Error('Plan changed.');return update(s,[{...latest,deleted:true}],catalogue)}))companionHome()};
+ const history=el('details',{class:'companion-add'},el('summary',{text:'History · '+intakes.length}),...intakes.slice().reverse().map(i=>el('div',{class:'history'},el('div',{class:'history-detail'},el('strong',{text:i.date+' · '+(lookup(i.foodId)?.name??i.foodId)}),el('small',{text:i.amount||'Amount not recorded'})),...(p.phase==='paused'?[]:[button('Edit',()=>intakeEditor(key,i.tasteId))]),button('Remove',()=>{if(confirm('Remove this allergen log? The original adventure stays.')&&mutate([{...i,deleted:true}]))companionDetail(key)}))));
+ dialog(iconForTarget(key)+' '+target.name,button('Back',companionHome,'quiet'),el('strong',{text:feedText(p)}),
+ ...(p.phase==='paused'?[el('p',{class:'reaction-warning',text:'Do not offer this food again until your clinician advises it is safe. Call 112 for severe symptoms.'}),button('Resume after clinician advice',()=>planEditor(key))]:[
+ ...(shortNote(key,p)?[el('p',{text:shortNote(key,p)})]:[]),...(target.form?[el('small',{text:target.form})]:[]),
+ ...(r.state==='gap'?[el('p',{text:'Do not catch up or increase after a gap. Review before resuming.'}),button('Review introduction',()=>planEditor(key),'primary')]:r.state==='review'?[button('Start maintenance',()=>planEditor(key,'maintenance'),'primary')]:[button('Log a tasting',()=>intakeEditor(key),'primary')]),
+ el('details',{class:'companion-add'},el('summary',{text:'Settings'}),button('Change tracking',()=>planEditor(key)),button('Stop reminders',off)),button('Suspected reaction — pause',pause,'quiet danger')]),
+ history,button('Guidance & sources',guidancePage,'quiet companion-source'));
 }
-function planEditor(key){
+function planEditor(key,preferred){
  const target=TARGETS[key],old=planFor(data,key),today=localDate();
- const phase=el('select',{id:'planPhase'},...(target.steps?[el('option',{value:'intro',text:'Track three-day introduction'})]:[]),el('option',{value:'maintenance',text:'Already introduced / clinician-approved maintenance'}));
- phase.value=old&&old.phase!=='paused'?old.phase:target.steps?'intro':'maintenance';
- const date=dateInput('planSince',old&&old.phase!=='paused'?old.since:today),interval=el('select',{id:'planInterval'},el('option',{value:'7',text:'Weekly check-in'}),el('option',{value:'3',text:'Every 3 days (optional scheduling)'}));interval.value=String(old?.interval??7);
- const consent=el('input',{id:'planConsent',type:'checkbox'}),consentText=el('span'),explain=el('p',{class:'meal-subtitle'});
- const refresh=()=>{interval.disabled=phase.value==='intro';explain.textContent=phase.value==='intro'?'Only use the reference if your baby is ready and it is appropriate for your situation. Confirm each actual day separately.':'Select maintenance only if this specific food has been introduced without observed symptoms and regular feeding is appropriate, or your clinician has approved a plan. The interval is a reminder, not a prescription.';consentText.textContent=old?.phase==='paused'?'My clinician has advised that this food can be reintroduced or maintained, and I will follow their plan.':phase.value==='maintenance'?'This specific food has been introduced without noticed symptoms and regular feeding is appropriate, or my clinician has approved maintenance.':'I have read the safety advice and my baby is ready for solids; I have discussed relevant risk factors with a clinician.';consent.checked=false};
- phase.addEventListener('change',refresh);refresh();
- dialog('Track '+target.name,guidance(),label('Tracking mode','planPhase'),phase,label('Tracking start date','planSince'),date,label('Optional maintenance check-in interval','planInterval'),interval,explain,
- el('label',{class:'group-choice'},consent,consentText),
- button('Cancel',()=>{if(allowDiscard())companionDetail(key)}),button('Save plan',()=>{
-  if(!consent.checked)return say('Please confirm the safety guidance first.');
-  if(!checkDate(date.value))return;
-  if(old?.phase==='paused'&&date.value!==today)return say('Start a reviewed plan from today.');
-  if(transact(s=>{const latest=planFor(s,key);if(latest?.phase==='paused'&&old?.phase!=='paused')throw Error('Plan is paused. Review with your clinician.');return update(s,[{id:planId(key),kind:'allergenPlan',target:key,phase:phase.value,since:date.value,interval:Number(interval.value),deleted:false}],catalogue)}))companionDetail(key)
- },'primary'));
+ const phase=el('select',{id:'planPhase'},...(target.steps?[el('option',{value:'intro',text:'Start introduction'}),el('option',{value:'resume',text:'Already introducing'})]:[]),el('option',{value:'maintenance',text:'Already introduced · maintenance'}));
+ phase.value=preferred??(old?.phase==='intro'?'resume':old?.phase==='maintenance'?'maintenance':target.steps?'intro':'maintenance');
+ const date=dateInput('planSince',old&&old.phase!=='paused'?old.since:today),day=el('select',{id:'planStep'},...['1','2','3'].map(n=>el('option',{value:n,text:'Day '+n}))),interval=el('select',{id:'planInterval'},el('option',{value:'7',text:'Weekly'}),el('option',{value:'3',text:'Every 3 days'}));interval.value=String(old?.interval??7);
+ day.value=String(old?.startStep??1);
+ const dayRow=el('div',{},label('Resume from','planStep'),day),freqRow=el('div',{},label('Reminder frequency','planInterval'),interval);
+ function refresh(){dayRow.style.display=phase.value==='resume'?'':'none';freqRow.style.display=phase.value==='maintenance'?'':'none'}
+ phase.addEventListener('change',()=>{date.value=today;refresh()});refresh();
+ dialog(iconForTarget(key)+' '+target.name,label('Tracking mode','planPhase'),phase,dayRow,label('Start date','planSince'),date,freqRow,...(target.steps?[el('small',{text:target.source==='leaflet'?'Dutch three-day example':'Optional Canadian three-day example'})]:[el('small',{text:'Regular tracking · no verified three-day plan'})]),...(old?.phase==='paused'?[el('p',{class:'reaction-warning',text:'Only resume after a clinician says it is safe.'})]:[]),
+ button('Save',()=>{
+  if(!checkDate(date.value))return;if(old?.phase==='paused'&&date.value!==today)return say('Start a reviewed plan from today.');
+  if(old?.phase==='paused'&&!confirm('Has your clinician advised that this food can be offered again?'))return;
+  if(transact(s=>{const latest=planFor(s,key);if(latest?.phase==='paused'&&old?.phase!=='paused')throw Error('Plan is paused.');return update(s,[{id:planId(key),kind:'allergenPlan',target:key,phase:phase.value==='maintenance'?'maintenance':'intro',since:date.value,interval:Number(interval.value),startStep:phase.value==='resume'?Number(day.value):1,deleted:false}],catalogue)}))companionDetail(key)
+ },'primary'),button('Cancel',()=>{if(allowDiscard())old?companionDetail(key):companionHome()},'quiet'));
 }
 function intakeEditor(key,preferred){
  const target=TARGETS[key],p=planFor(data,key),today=localDate();if(!p||p.phase==='paused'){companionDetail(key);return}
- const eligible=tastes().filter(t=>t.date<=today&&target.foodIds.includes(t.foodId)),pick=el('select',{id:'intakeTaste'},el('option',{value:'',text:'Choose a recorded ingredient…'}),...eligible.map((t,i)=>el('option',{value:t.id,text:t.date+' · '+(lookup(t.foodId)?.name??t.foodId)+' · '+titleFor(adventureForTaste(data,t.id))+' · entry '+(eligible.length-i)+(t.notes?' · '+t.notes.slice(0,40):'')})));
- if(preferred&&eligible.some(t=>t.id===preferred))pick.value=preferred;
- const amount=el('input',{id:'intakeAmount',maxlength:'100',placeholder:'e.g. ½ tsp, a small taste, or leave blank'}),consent=el('input',{type:'checkbox',id:'intakeConfirm'}),step=el('input',{type:'checkbox',id:'intakeStep'}),stepLabel=el('label',{class:'group-choice'},step,el('span')),stepInfo=el('p',{class:'meal-subtitle'});
- let stepNumber=0,previousStep=0;
- function refresh(){
-  const t=eligible.find(t=>t.id===pick.value),old=confirmedIntakes(data,key,today).find(i=>i.tasteId===t?.id);
-  amount.value=old?.amount??'';consent.checked=!!old;step.checked=false;stepNumber=0;previousStep=old?.step??0;
-  if(p.phase==='intro'&&t?.foodId===target.introFood&&t.date>=p.since){
-   const existing=old?.step??0,others={...data,records:data.records.filter(i=>i.id!==old?.id)},days=introductionProgress(others,p,today);
-   const next=days.length+1,valid=next<=3&&(!days.length||t.date===plusDays(days.at(-1),1));
-   stepNumber=existing|| (valid?next:0);step.checked=!!existing;
-  }
-  amount.disabled=!!step.checked||!!(previousStep&&!stepNumber);stepLabel.hidden=!stepNumber;stepLabel.style.display=stepNumber?'':'none';
-  stepLabel.lastChild.textContent=stepNumber?'I confirm the full step '+stepNumber+' reference amount ('+target.steps[stepNumber-1]+') was actually eaten in the specified form, without symptoms noticed.':'';
-  stepInfo.textContent=previousStep&&!stepNumber?'A previously confirmed introduction step is retained. Remove the confirmation if it was incorrect.':p.phase==='intro'&&!stepNumber?'This entry cannot advance a consecutive introduction step. You can still record actual intake; do not catch up or increase based on this app.':'';
- }
- pick.addEventListener('change',refresh);step.addEventListener('change',()=>{amount.disabled=step.checked;if(step.checked)amount.value=target.steps[stepNumber-1]});refresh();
- dialog('Confirm '+target.name+' intake',el('p',{text:'First log the actual adventure as usual, then choose its ingredient here. This does not add another adventure.'}),...(!eligible.length?[el('p',{text:'No matching ingredient logs yet. Close this and log the adventure first.'})]:[]),label('Recorded ingredient','intakeTaste'),pick,label('Actually eaten amount (optional)','intakeAmount'),amount,el('label',{class:'group-choice'},consent,el('span',{text:'This specific food was actually swallowed and no symptoms were noticed. I checked the actual ingredients and preparation.'})),stepLabel,stepInfo,el('p',{text:'If symptoms are suspected, do not confirm; use the pause button in the companion and contact your clinician.'}),
- button('Cancel',()=>{if(allowDiscard())companionDetail(key)}),button('Save confirmation',()=>{
-  const t=eligible.find(t=>t.id===pick.value);if(!t||!consent.checked)return say('Choose an ingredient and explicitly confirm actual intake without noticed symptoms.');
-  if(transact(s=>{const latest=planFor(s,key),current=allTastes(s).find(x=>x.id===t.id);if(!latest||latest.phase==='paused'||!current||current.date!==t.date||current.foodId!==t.foodId)throw Error('The plan or ingredient changed. Reopen this form.');if(latest.phase!==p.phase||latest.since!==p.since)throw Error('Plan changed. Reopen this form.');const id=intakeId(key,t.id);return update(s,[{id,kind:'allergenIntake',target:key,tasteId:t.id,foodId:t.foodId,date:t.date,amount:step.checked?target.steps[stepNumber-1]:amount.value.trim(),step:step.checked?stepNumber:stepNumber?0:previousStep,deleted:false}],catalogue)}))companionDetail(key)
- },'primary'));
+ const eligible=tastes().filter(t=>t.date<=today&&target.foodIds.includes(t.foodId)),existing=el('select',{id:'intakeTaste'},el('option',{value:'',text:'Log a new tasting'}),...eligible.map((t,i)=>el('option',{value:t.id,text:t.date+' · '+(lookup(t.foodId)?.name??t.foodId)+' · entry '+(eligible.length-i)})));
+ if(preferred&&eligible.some(t=>t.id===preferred))existing.value=preferred;
+ const food=el('select',{id:'intakeFood'},...target.foodIds.map(id=>el('option',{value:id,text:lookup(id)?.name??id}))),date=dateInput('intakeDate'),amount=el('input',{id:'intakeAmount',maxlength:'100',placeholder:'Amount eaten (optional)'});food.value=target.introFood??target.foodIds[0];
+ const newRow=el('div',{},label('Food','intakeFood'),food,label('Date','intakeDate'),date);
+ function refresh(){const t=eligible.find(t=>t.id===existing.value),i=t?confirmedIntakes(data,key,today).find(i=>i.tasteId===t.id):null;newRow.style.display=t?'none':'';amount.value=i?.amount??'';amount.disabled=!!i?.step}
+ existing.addEventListener('change',refresh);refresh();
+ dialog(iconForTarget(key)+' '+target.name,...(shortNote(key,p)?[el('p',{text:shortNote(key,p)})]:[]),...(target.form?[el('small',{text:target.form})]:[]),newRow,label('Amount eaten (optional)','intakeAmount'),amount,button('Log',()=>{
+  if(!existing.value&&!checkDate(date.value))return;
+  if(transact(s=>{const latest=planFor(s,key);if(!latest||latest.phase==='paused')throw Error('Plan is paused.');
+   let next=s,t=allTastes(s).find(t=>t.id===existing.value);if(existing.value&&!t)throw Error('Tasting changed.');if(!t){t={id:crypto.randomUUID(),kind:'taste',foodId:food.value,date:date.value,notes:'',deleted:false};next=update(s,[t],catalogue)}
+   if(!target.foodIds.includes(t.foodId))throw Error('Food changed.');
+   const old=next.records.find(r=>r.id===intakeId(key,t.id)&&!r.deleted);
+   return update(next,[{id:intakeId(key,t.id),kind:'allergenIntake',target:key,tasteId:t.id,foodId:t.foodId,date:t.date,amount:old?.step?old.amount:amount.value.trim(),step:old?.step??0,...(old?.step?{}:{logged:true}),deleted:false}],catalogue)
+  }))companionDetail(key)
+ },'primary'),el('details',{class:'companion-add',...(preferred?{open:''}:{})},el('summary',{text:'Use an existing tasting instead'}),label('Recorded ingredient','intakeTaste'),existing),button('Cancel',()=>{if(allowDiscard())companionDetail(key)},'quiet'));
 }
 function download(name,raw,type='application/json'){const url=URL.createObjectURL(new Blob([raw],{type})),a=el('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function exportJSON(){read();if(blocked){say('Data cannot be read. Export raw storage instead.');return}download('curious-crumb-backup-'+localDate()+'.json',JSON.stringify(exportData(data),null,2));say('Backup created ✓')}
 function rawExport(){try{const raw=localStorage.getItem(KEY);if(raw===null)return say('No saved data found.');download('curious-crumb-recovery-'+localDate()+'.json',raw)}catch{say('Storage cannot be accessed.')}}
 async function importFile(file){try{if(file.size>25000000)throw Error('Backup is too large.');const incoming=validate(JSON.parse(await file.text()),catalogue);read();if(blocked)throw Error('Existing storage is unreadable. Export raw data before attempting recovery.');const result=merge(data,incoming,catalogue);if(!confirm('Add '+result.added+' missing records? '+result.identical+' identical and '+result.conflicts+' conflicting records will remain unchanged, except a reaction pause is always preserved.'))return;if(commit(result.data)){settings();say('Imported '+result.added+' records.')}}catch(e){say(e.message||'Unable to import. Existing records unchanged.')}}
 function settings(){const file=el('input',{type:'file',accept:'.json,application/json',id:'backupFile'});file.disabled=blocked;file.addEventListener('change',()=>file.files[0]&&importFile(file.files[0]));
- dialog('Settings & backup',el('p',{text:'Your data stays in this browser. Clearing site data, losing the device or changing the site address can lose access to your record. Keep a private JSON backup.'}),el('div',{class:'actions'},button(blocked?'Export raw storage':'Export JSON',blocked?rawExport:exportJSON,'primary')),label('Restore / merge JSON backup','backupFile'),file,el('p',{text:'Restore adds missing records; existing IDs and deletions remain, except an imported reaction pause takes priority for safety. Use an empty browser to restore an exact backup.'}),el('h3',{text:'Add to home screen'}),el('p',{text:'Android: open your browser menu and choose Install app or Add to home screen. iPhone: use Safari’s Share menu → Add to Home Screen. Back up first; browser and installed-app storage may differ.'}),el('p',{text:'The Curious Crumb v0.1.8 · Local only'}))}
+ dialog('Settings & backup',el('p',{text:'Your data stays in this browser. Clearing site data, losing the device or changing the site address can lose access to your record. Keep a private JSON backup.'}),el('div',{class:'actions'},button(blocked?'Export raw storage':'Export JSON',blocked?rawExport:exportJSON,'primary')),label('Restore / merge JSON backup','backupFile'),file,el('p',{text:'Restore adds missing records; existing IDs and deletions remain, except an imported reaction pause takes priority for safety. Use an empty browser to restore an exact backup.'}),el('h3',{text:'Add to home screen'}),el('p',{text:'Android: open your browser menu and choose Install app or Add to home screen. iPhone: use Safari’s Share menu → Add to Home Screen. Back up first; browser and installed-app storage may differ.'}),el('p',{text:'The Curious Crumb v0.1.9 · Local only'}))}
 function updateTabs(){document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter===filter)))}
 $('#search').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();render()});$('#category').addEventListener('change',e=>{category=e.target.value;render()});
 $('#allergenKind').append(...Object.entries(ALLERGENS).map(([value,text])=>el('option',{value,text})));$('#allergenKind').addEventListener('change',e=>{allergenKind=e.target.value;render()});
@@ -230,6 +245,6 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click'
 $('#sort').addEventListener('change',e=>{sortMode=e.target.value;render()});$('#logMeal').addEventListener('click',()=>adventureEditor());
 $('#settings').addEventListener('click',settings);$('#newFood').addEventListener('click',()=>foodEditor());$('#history').addEventListener('click',globalHistory);
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){read();render();if($('#modal').open){close();say('Record updated in another tab.')}}});
-$('#companion').addEventListener('click',companionHome);
+$('#companion').addEventListener('click',()=>openCompanion());
 window.addEventListener('focus',()=>renderCompanion());document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderCompanion()});setInterval(renderCompanion,60000);
 read();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>status('Saved on this device · Offline install unavailable'));

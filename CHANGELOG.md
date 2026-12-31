@@ -2,6 +2,12 @@
 
 User-facing releases of The Curious Crumb. Dates are Europe/Amsterdam. Versions describe app releases, not necessarily Git tags. Only shipped functionality belongs here; future work is tracked in [ROADMAP.md](ROADMAP.md) and [Issues](https://github.com/cri5u/curious-crumb/issues).
 
+## v0.1.9 — 2026-12-31
+
+- Compact allergen overview (Today, Coming up, Paused, Not started), one-time guidance, a single sources page, simple introduction/resume/maintenance setup and optional quantities. Ordinary new direct ingredient logs update active plans; no historical inference. A companion log creates one actual tasting, or links to an existing one.
+- Retained Dutch peanut/egg example; optional Canadian three-day examples for covered common allergens, ASCIA weekly guidance and labelled FAMP-IT serving suggestions. No universal dose claims, no pressure or automatic catch-up. See [source audit](ALLERGEN-GUIDANCE.md).
+- Schema v4 retains existing v1–v3 IDs, notes, explicit confirmations, reaction safeguards and backups. New logged exposure days do not certify tolerance or full reference quantities. No new infrastructure.
+
 ## v0.1.8 — 2026-12-30 — The Allergen Companion
 
 - Optional in-app allergen check-ins, explicit actual-intake confirmations linked to individual ingredient records, optional quantities, and individually tracked tree nuts. Quick logging and the two adventure counters are unchanged.

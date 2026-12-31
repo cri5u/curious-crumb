@@ -1,6 +1,6 @@
 # The Curious Crumb — roadmap
 
-**Status snapshot: 2026-12-30.** Current release: [v0.1.8](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
+**Status snapshot: 2026-12-31.** Current release: [v0.1.9](CHANGELOG.md). This is a local-first tasting diary, not a medical, nutrition or infant feeding recommendation system.
 
 ## Operating decisions
 
@@ -25,6 +25,8 @@ See [CHANGELOG.md](CHANGELOG.md) for precise release contents and verification:
 - v0.1.7: unified adventure history, editing and deletion; automatic ingredient-based names, optional custom names, consistent single/multi-ingredient experience while retaining quick logging. Existing storage schema and explicit groupings preserved.
 
 - v0.1.8: Allergen Companion, verified peanut/egg introduction reference, explicit intake confirmations, optional quantities and maintenance reminders, individualized nuts and reaction safeguards. Versioned backups; source audit in [ALLERGEN-GUIDANCE.md](ALLERGEN-GUIDANCE.md).
+
+- v0.1.9: streamlined Companion, one-time guidance, linked quick logs, optional source-backed introduction examples and quantities. Prefer simple by default, detail on demand.
 
 ## Agreed future direction (not started)
 
@@ -57,7 +59,7 @@ Track in [#1](https://github.com/cri5u/curious-crumb/issues/1) and [#7](https://
 
 ## Deferred infrastructure
 
-- Optional push delivery for the Allergen Companion: separate consent, permission, delivery reliability and privacy review; local pure reminder feed already exists. No push service or backend now.
+- [#10 Optional push delivery for the Allergen Companion](https://github.com/cri5u/curious-crumb/issues/10): separate consent, permission, delivery reliability and privacy review; local pure reminder feed already exists. No push service or backend now.
 
 [#8 Optional private cross-device and family synchronisation](https://github.com/cri5u/curious-crumb/issues/8).
 

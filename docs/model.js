@@ -1,7 +1,7 @@
 import {TARGETS,planId,intakeId} from './companion.js';
 import {validAllergens} from './allergens.js';
 import {validEmoji,foodIcon} from './catalogue.js';
-export const FORMAT='curious-crumb', VERSION=3, KEY='curious-crumb:local:v1';
+export const FORMAT='curious-crumb', VERSION=4, KEY='curious-crumb:local:v1';
 export const blank=()=>({format:FORMAT,version:VERSION,records:[]});
 export function localDate(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -9,7 +9,7 @@ export const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!i
 const str=(v,max)=>typeof v==='string'&&v.length<=max;
 const stamp=v=>typeof v==='string'&&!isNaN(Date.parse(v))&&new Date(v).toISOString()===v;
 export function validate(data,catalogue){
- if(!data||data.format!==FORMAT||![1,2,VERSION].includes(data.version)||!Array.isArray(data.records)||data.records.length>50000)throw Error('Unsupported or invalid Curious Crumb data.');
+ if(!data||data.format!==FORMAT||![1,2,3,VERSION].includes(data.version)||!Array.isArray(data.records)||data.records.length>50000)throw Error('Unsupported or invalid Curious Crumb data.');
  const ids=new Set(),foodIds=new Set(catalogue.map(x=>x.id)),records=[];
  for(const r of data.records){
   if(!r||typeof r.id!=='string'||ids.has(r.id)||typeof r.deleted!=='boolean')throw Error('Invalid or duplicate record ID.');
@@ -26,13 +26,13 @@ export function validate(data,catalogue){
   }else if(r.kind==='meal'&&data.version>=2){
    if(!uuid.test(r.id)||!validDate(r.date)||!str(r.name??'',100)||!str(r.notes??'',2000)||!Array.isArray(r.tasteIds)||r.tasteIds.length>50000||new Set(r.tasteIds).size!==r.tasteIds.length||!r.tasteIds.every(id=>typeof id==='string'&&uuid.test(id)))throw Error('Invalid meal record.');
    item={id:r.id,kind:r.kind,date:r.date,name:r.name??'',notes:r.notes??'',tasteIds:[...r.tasteIds],deleted:r.deleted};
-  }else if(r.kind==='allergenPlan'&&data.version===VERSION){
-   if(!Object.hasOwn(TARGETS,r.target)||r.id!==planId(r.target)||!['intro','maintenance','paused'].includes(r.phase)||!validDate(r.since)||![3,7].includes(r.interval)||(r.phase==='intro'&&!TARGETS[r.target].steps))throw Error('Invalid allergen plan.');
-   item={id:r.id,kind:r.kind,target:r.target,phase:r.phase,since:r.since,interval:r.interval,deleted:r.deleted};
-  }else if(r.kind==='allergenIntake'&&data.version===VERSION){
+  }else if(r.kind==='allergenPlan'&&data.version>=3){
+   if(!Object.hasOwn(TARGETS,r.target)||r.id!==planId(r.target)||!['intro','maintenance','paused'].includes(r.phase)||!validDate(r.since)||![3,7].includes(r.interval)||(r.phase==='intro'&&!TARGETS[r.target].steps)||(r.startStep!==undefined&&(data.version<4||![1,2,3].includes(r.startStep))))throw Error('Invalid allergen plan.');
+   item={id:r.id,kind:r.kind,target:r.target,phase:r.phase,since:r.since,interval:r.interval,deleted:r.deleted};if(r.startStep!==undefined)item.startStep=r.startStep;
+  }else if(r.kind==='allergenIntake'&&data.version>=3){
    const target=Object.hasOwn(TARGETS,r.target)?TARGETS[r.target]:null;
-   if(!target||!uuid.test(r.tasteId)||r.id!==intakeId(r.target,r.tasteId)||!target.foodIds.includes(r.foodId)||!validDate(r.date)||!str(r.amount,100)||![0,1,2,3].includes(r.step)||(r.step>0&&(!target.steps||target.introFood!==r.foodId||r.amount!==target.steps[r.step-1])))throw Error('Invalid allergen intake confirmation.');
-   item={id:r.id,kind:r.kind,target:r.target,tasteId:r.tasteId,foodId:r.foodId,date:r.date,amount:r.amount,step:r.step,deleted:r.deleted};
+   if(!target||!uuid.test(r.tasteId)||r.id!==intakeId(r.target,r.tasteId)||!target.foodIds.includes(r.foodId)||!validDate(r.date)||!str(r.amount,100)||![0,1,2,3].includes(r.step)||(r.logged!==undefined&&(data.version<4||r.logged!==true||r.step!==0))||(r.step>0&&(!target.steps||target.introFood!==r.foodId||r.amount!==target.steps[r.step-1])))throw Error('Invalid allergen intake confirmation.');
+   item={id:r.id,kind:r.kind,target:r.target,tasteId:r.tasteId,foodId:r.foodId,date:r.date,amount:r.amount,step:r.step,deleted:r.deleted};if(r.logged===true)item.logged=true;
   }else throw Error('Unknown record type.');
   for(const field of ['createdAt','updatedAt'])if(r[field]!==undefined){if(!stamp(r[field]))throw Error('Invalid record timestamp.');item[field]=r[field]}
   records.push(item);
